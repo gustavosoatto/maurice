@@ -1,0 +1,22 @@
+{
+    "name": "gusoatto/maurice",
+    "description": "Assistente pessoal CLI em PHP 8.5 puro para dominar o loop agêntico com LLMs locais",
+    "type": "project",
+    "require": {
+        "php": "^8.5",
+        "guzzlehttp/guzzle": "^7.9"
+    },
+    "autoload": {
+        "psr-4": {
+            "Maurice\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Maurice\\Tests\\": "tests/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.4"
+    }
+}

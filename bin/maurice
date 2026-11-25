@@ -1,0 +1,26 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use GuzzleHttp\Client;
+use Maurice\Agent\AgentLoop;
+use Maurice\Agent\Conversation;
+use Maurice\Cli\TerminalChat;
+use Maurice\Config;
+use Maurice\Llm\OpenAiCompatibleClient;
+
+$config = Config::fromEnv();
+
+$httpClient = new Client([
+    'base_uri' => $config->baseUrl,
+    'timeout' => $config->timeout,
+]);
+
+$llm = new OpenAiCompatibleClient($httpClient, maxRetries: $config->maxRetries);
+$conversation = new Conversation($config->systemPrompt);
+$agentLoop = new AgentLoop($llm, $conversation, $config->model);
+
+(new TerminalChat($config, $conversation, $agentLoop))->start();

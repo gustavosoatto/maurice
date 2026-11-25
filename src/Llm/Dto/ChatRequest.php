@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Maurice\Llm\Dto;
+
+use Maurice\Message\Message;
+
+final readonly class ChatRequest
+{
+    /**
+     * @param list<Message> $messages
+     */
+    public function __construct(
+        public string $model,
+        public array $messages,
+        public bool $stream = false,
+        public ?float $temperature = null,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toPayload(): array
+    {
+        $payload = [
+            'model' => $this->model,
+            'messages' => array_map(
+                static fn (Message $message): array => $message->toArray(),
+                $this->messages,
+            ),
+            'stream' => $this->stream,
+        ];
+
+        if ($this->stream) {
+            $payload['stream_options'] = ['include_usage' => true];
+        }
+
+        if ($this->temperature !== null) {
+            $payload['temperature'] = $this->temperature;
+        }
+
+        return $payload;
+    }
+}
