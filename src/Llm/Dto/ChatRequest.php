@@ -10,12 +10,14 @@ final readonly class ChatRequest
 {
     /**
      * @param list<Message> $messages
+     * @param list<array<string, mixed>> $tools
      */
     public function __construct(
         public string $model,
         public array $messages,
         public bool $stream = false,
         public ?float $temperature = null,
+        public array $tools = [],
     ) {}
 
     /**
@@ -38,6 +40,10 @@ final readonly class ChatRequest
 
         if ($this->temperature !== null) {
             $payload['temperature'] = $this->temperature;
+        }
+
+        if ($this->tools !== []) {
+            $payload['tools'] = $this->tools;
         }
 
         return $payload;

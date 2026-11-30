@@ -6,8 +6,8 @@ Este arquivo é a **fonte da verdade viva** da arquitetura alvo do Maurice e da 
 
 ## 1. Progresso atual
 
-- **Degrau atual:** `v1 concluída!` *(próximo horizonte: v2 — Tool Calling, Structured Outputs, Compactação de Contexto e modo `/debug`)*
-- **Concluídos:**
+- **Degrau atual:** `Degrau 7 — ToolInterface + ToolRegistry + ferramentas seguras de arquivo (list_files / read_file)` *(próximo passo)*
+- **Concluídos (v1 + v2):**
   - `Degrau 0 — Infra local & protocolo cru` (Ollama em Docker com RTX 5050 `100% GPU`, `qwen2.5:7b` respondendo em `/v1/chat/completions`).
   - `Degrau 1 — Mínimo que roda em PHP` (`git init`, `composer.json`, `guzzlehttp/guzzle` e `bin/maurice` mínimo respondendo no terminal).
   - `Degrau 2 — Conversa contínua no terminal (REPL)` (`while (true)`, `system` prompt, histórico em array `$messages`, comandos `/history`, `/clear`, `/exit` e rollback com `array_pop` em caso de erro).
@@ -72,8 +72,14 @@ Cada degrau entrega algo executável e ensina um conceito antes de introduzir a 
 
 ---
 
-## 4. Próximas fases (após a v1)
+## 4. Trilha da v2 (construção interativa)
 
-- **v2 — Loop agêntico completo:** *tool calling* real (definição de schemas, execução segura, observação e múltiplas iterações), *structured outputs*, compactação de contexto e relatório detalhado (modo `/debug`) de tudo que vai no `in` e volta no `out`.
-- **Estudo `llama-server`:** subir um `.gguf` direto no `llama.cpp` e apontar o Maurice via `MAURICE_BASE_URL` sem alterar o código PHP.
+- [x] **Degrau 6 — Protocolo cru de *Tool Calling* + 1ª ferramenta (`get_current_datetime`):** Testar `"tools"` via `curl` cru, adicionar `Role::Tool`, `ToolCall` DTO e fechar o ciclo multi-step real no `AgentLoop` (`LLM → tool_calls → execução → role: tool → LLM → stop`) com testes determinísticos.
+- [ ] **Degrau 7 — `ToolInterface` + `ToolRegistry` + ferramentas seguras de arquivo:** Extrair contrato de ferramentas, adicionar `list_files` / `read_file` com proteção contra *path traversal* (`../`) e validação de argumentos.
+- [x] **Degrau 8 — Observabilidade (`src/Observability/`):** `TraceLogger` gravando em `storage/logs/maurice.log` + `LoggingLlmClient` (*Decorator* de `LlmClientInterface`) registrando cada evento do loop (`conversation.user_appended`, `agent.iteration_start`, `llm.request` com payload/tools, `llm.response`, `tool.executed`, `llm.error`).
+- [ ] **Degrau 9 — *Structured Outputs* (JSON Schema) + Compactação de contexto:** Forçar saída em JSON Schema válido e gerenciar o crescimento da janela de contexto.
+
+## 5. Estudos futuros (fora da v2)
+
+- **Estudo `llama-server`:** subir um `.gguf` direto no `llama.cpp` e aprofundar em tokenizer, KV cache, quantização e flags de inferência apontando o Maurice via `MAURICE_BASE_URL`.
 - **Estudo Python:** reimplementar a mesma arquitetura em Python 3.14 como exercício comparativo.

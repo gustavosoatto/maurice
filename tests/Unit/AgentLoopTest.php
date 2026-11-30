@@ -13,6 +13,7 @@ use Maurice\Llm\LlmClientInterface;
 use Maurice\Llm\LlmException;
 use Maurice\Message\Message;
 use Maurice\Message\Role;
+use Maurice\Message\ToolCall;
 use PHPUnit\Framework\TestCase;
 
 final class AgentLoopTest extends TestCase
@@ -61,6 +62,69 @@ final class AgentLoopTest extends TestCase
         self::assertSame('Olá, Gustavo!', $messages[2]->content);
     }
 
+    public function testExecutesToolCallAndCompletesOnSecondIteration(): void
+    {
+        $fakeLlm = new class implements LlmClientInterface {
+            public int $calls = 0;
+
+            public function chat(ChatRequest $request, ?callable $onToken = null): ChatResponse
+            {
+                $this->calls++;
+
+                if ($this->calls === 1) {
+                    return new ChatResponse(
+                        message: Message::assistant('', [
+                            new ToolCall('call_dt_1', 'get_current_datetime', []),
+                        ]),
+                        usage: new TokenUsage(120, 15, 135),
+                        finishReason: 'tool_calls',
+                        latencyMs: 10.0,
+                    );
+                }
+
+                $lastMessage = $request->messages[array_key_last($request->messages)];
+                $answer = "Agora são {$lastMessage->content}.";
+
+                if ($onToken !== null) {
+                    $onToken($answer);
+                }
+
+                return new ChatResponse(
+                    message: Message::assistant($answer),
+                    usage: new TokenUsage(160, 12, 172),
+                    finishReason: 'stop',
+                    latencyMs: 8.0,
+                );
+            }
+        };
+
+        $conversation = new Conversation('Você é o Maurice.');
+        $loop = new AgentLoop($fakeLlm, $conversation, model: 'qwen2.5:7b');
+
+        $toolEvents = [];
+        $response = $loop->run(
+            'Que horas são?',
+            null,
+            static function (ToolCall $call, string $result) use (&$toolEvents): void {
+                $toolEvents[] = [$call->name, $result];
+            },
+        );
+
+        self::assertSame(2, $fakeLlm->calls);
+        self::assertCount(1, $toolEvents);
+        self::assertSame('get_current_datetime', $toolEvents[0][0]);
+        self::assertStringContainsString('Agora são ', $response->message->content);
+
+        // system -> user -> assistant(tool_calls) -> tool(observation) -> assistant(final)
+        $messages = $conversation->messages();
+        self::assertCount(5, $messages);
+        self::assertSame(Role::Assistant, $messages[2]->role);
+        self::assertCount(1, $messages[2]->toolCalls);
+        self::assertSame(Role::Tool, $messages[3]->role);
+        self::assertSame('call_dt_1', $messages[3]->toolCallId);
+        self::assertSame(Role::Assistant, $messages[4]->role);
+    }
+
     public function testRollsBackUserMessageWhenLlmFails(): void
     {
         $failingLlm = new class implements LlmClientInterface {
@@ -93,7 +157,9 @@ final class AgentLoopTest extends TestCase
                 $this->calls++;
 
                 return new ChatResponse(
-                    message: Message::assistant(''),
+                    message: Message::assistant('', [
+                        new ToolCall("call_{$this->calls}", 'get_current_datetime', []),
+                    ]),
                     usage: new TokenUsage(),
                     finishReason: 'tool_calls',
                     latencyMs: 1.0,

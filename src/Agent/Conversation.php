@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maurice\Agent;
 
 use Maurice\Message\Message;
+use Maurice\Message\ToolCall;
 
 final class Conversation
 {
@@ -22,9 +23,17 @@ final class Conversation
         $this->messages[] = Message::user($content);
     }
 
-    public function addAssistant(string $content): void
+    /**
+     * @param list<ToolCall> $toolCalls
+     */
+    public function addAssistant(string $content, array $toolCalls = []): void
     {
-        $this->messages[] = Message::assistant($content);
+        $this->messages[] = Message::assistant($content, $toolCalls);
+    }
+
+    public function addToolResult(string $toolCallId, string $content): void
+    {
+        $this->messages[] = Message::tool($toolCallId, $content);
     }
 
     public function rollbackLast(): void
@@ -50,7 +59,7 @@ final class Conversation
     }
 
     /**
-     * @return list<array{role: string, content: string}>
+     * @return list<array<string, mixed>>
      */
     public function toArray(): array
     {

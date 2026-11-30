@@ -8,6 +8,7 @@ use Maurice\Agent\AgentLoop;
 use Maurice\Agent\Conversation;
 use Maurice\Config;
 use Maurice\Llm\LlmException;
+use Maurice\Message\ToolCall;
 
 final class TerminalChat
 {
@@ -71,7 +72,17 @@ final class TerminalChat
 
             if ($input === '/history') {
                 foreach ($this->conversation->messages() as $index => $message) {
-                    fwrite($this->output, sprintf("[%d] (%s): %s\n", $index, $message->role->value, $message->content));
+                    $label = $message->toolCallId !== null
+                        ? "{$message->role->value}:{$message->toolCallId}"
+                        : $message->role->value;
+
+                    $body = $message->content;
+                    if ($message->toolCalls !== []) {
+                        $names = array_map(static fn (ToolCall $c): string => $c->name . '()', $message->toolCalls);
+                        $body = trim($body . ' [tool_calls: ' . implode(', ', $names) . ']');
+                    }
+
+                    fwrite($this->output, sprintf("[%d] (%s): %s\n", $index, $label, $body));
                 }
                 fwrite($this->output, "\n");
                 continue;
@@ -83,6 +94,10 @@ final class TerminalChat
                 $response = $this->agentLoop->run(
                     $input,
                     fn (string $token): int|false => fwrite($this->output, $token),
+                    fn (ToolCall $call, string $result): int|false => fwrite(
+                        $this->output,
+                        "\n[tool] {$call->name}() => {$result}\nMaurice > ",
+                    ),
                 );
             } catch (LlmException $e) {
                 fwrite($this->error, "\n[erro ao chamar LLM: {$e->getMessage()}]\n\n");

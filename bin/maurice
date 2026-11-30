@@ -11,6 +11,8 @@ use Maurice\Agent\Conversation;
 use Maurice\Cli\TerminalChat;
 use Maurice\Config;
 use Maurice\Llm\OpenAiCompatibleClient;
+use Maurice\Observability\LoggingLlmClient;
+use Maurice\Observability\TraceLogger;
 
 $config = Config::fromEnv();
 
@@ -19,8 +21,12 @@ $httpClient = new Client([
     'timeout' => $config->timeout,
 ]);
 
-$llm = new OpenAiCompatibleClient($httpClient, maxRetries: $config->maxRetries);
+$logger = new TraceLogger(__DIR__ . '/../storage/logs/maurice.log');
+$llm = new LoggingLlmClient(
+    new OpenAiCompatibleClient($httpClient, maxRetries: $config->maxRetries),
+    $logger,
+);
 $conversation = new Conversation($config->systemPrompt);
-$agentLoop = new AgentLoop($llm, $conversation, $config->model);
+$agentLoop = new AgentLoop($llm, $conversation, $config->model, logger: $logger);
 
 (new TerminalChat($config, $conversation, $agentLoop))->start();

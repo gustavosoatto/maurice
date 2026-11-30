@@ -180,6 +180,69 @@ final class OpenAiCompatibleClientTest extends TestCase
         self::assertSame(34, $response->usage->totalTokens);
     }
 
+    public function testParsesToolCallsInNonStreamingResponse(): void
+    {
+        $history = [];
+        $body = json_encode([
+            'choices' => [
+                [
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => '',
+                        'tool_calls' => [
+                            [
+                                'id' => 'call_123',
+                                'type' => 'function',
+                                'function' => [
+                                    'name' => 'get_current_datetime',
+                                    'arguments' => '{}',
+                                ],
+                            ],
+                        ],
+                    ],
+                    'finish_reason' => 'tool_calls',
+                ],
+            ],
+            'usage' => ['prompt_tokens' => 164, 'completion_tokens' => 17, 'total_tokens' => 181],
+        ], JSON_THROW_ON_ERROR);
+
+        $client = $this->makeClient([
+            new Response(200, ['Content-Type' => 'application/json'], $body),
+        ], $history);
+
+        $response = $client->chat(new ChatRequest('qwen2.5:7b', [Message::user('Que horas são?')]));
+
+        self::assertSame('tool_calls', $response->finishReason);
+        self::assertCount(1, $response->message->toolCalls);
+        self::assertSame('call_123', $response->message->toolCalls[0]->id);
+        self::assertSame('get_current_datetime', $response->message->toolCalls[0]->name);
+        self::assertSame([], $response->message->toolCalls[0]->arguments);
+    }
+
+    public function testParsesToolCallsInSseStreamingResponse(): void
+    {
+        $history = [];
+        $sseBody = implode("\n\n", [
+            'data: {"choices":[{"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_sse_1","type":"function","function":{"name":"read_file","arguments":"{\"path\":"}}]},"finish_reason":null}]}',
+            'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"README.md\"}"}}]},"finish_reason":"tool_calls"}]}',
+            'data: {"choices":[],"usage":{"prompt_tokens":150,"completion_tokens":20,"total_tokens":170}}',
+            'data: [DONE]',
+        ]) . "\n\n";
+
+        $client = $this->makeClient([
+            new Response(200, ['Content-Type' => 'text/event-stream'], $sseBody),
+        ], $history);
+
+        $response = $client->chat(new ChatRequest('qwen2.5:7b', [Message::user('Leia README.md')], stream: true));
+
+        self::assertSame('tool_calls', $response->finishReason);
+        self::assertCount(1, $response->message->toolCalls);
+        self::assertSame('call_sse_1', $response->message->toolCalls[0]->id);
+        self::assertSame('read_file', $response->message->toolCalls[0]->name);
+        self::assertSame(['path' => 'README.md'], $response->message->toolCalls[0]->arguments);
+        self::assertSame(170, $response->usage->totalTokens);
+    }
+
     /**
      * @param list<Response|ConnectException> $queue
      * @param array<int, array<string, mixed>> $history
