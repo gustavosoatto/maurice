@@ -6,7 +6,7 @@ Este arquivo é a **fonte da verdade viva** da arquitetura alvo do Maurice e da 
 
 ## 1. Progresso atual
 
-- **Degrau atual:** `Degrau 7 — ToolInterface + ToolRegistry + ferramentas seguras de arquivo (list_files / read_file)` *(próximo passo)*
+- **Degrau atual:** `Degrau 9 — Structured Outputs (JSON Schema) + Compactação de contexto` *(próximo passo)*
 - **Concluídos (v1 + v2):**
   - `Degrau 0 — Infra local & protocolo cru` (Ollama em Docker com RTX 5050 `100% GPU`, `qwen2.5:7b` respondendo em `/v1/chat/completions`).
   - `Degrau 1 — Mínimo que roda em PHP` (`git init`, `composer.json`, `guzzlehttp/guzzle` e `bin/maurice` mínimo respondendo no terminal).
@@ -75,7 +75,7 @@ Cada degrau entrega algo executável e ensina um conceito antes de introduzir a 
 ## 4. Trilha da v2 (construção interativa)
 
 - [x] **Degrau 6 — Protocolo cru de *Tool Calling* + 1ª ferramenta (`get_current_datetime`):** Testar `"tools"` via `curl` cru, adicionar `Role::Tool`, `ToolCall` DTO e fechar o ciclo multi-step real no `AgentLoop` (`LLM → tool_calls → execução → role: tool → LLM → stop`) com testes determinísticos.
-- [ ] **Degrau 7 — `ToolInterface` + `ToolRegistry` + ferramentas seguras de arquivo:** Extrair contrato de ferramentas, adicionar `list_files` / `read_file` com proteção contra *path traversal* (`../`) e validação de argumentos.
+- [x] **Degrau 7 — `ToolInterface` + `ToolRegistry` + ferramentas seguras de arquivo:** Extrair contrato de ferramentas, adicionar `list_files` / `read_file` com proteção contra *path traversal* (`../`) e validação de argumentos.
 - [x] **Degrau 8 — Observabilidade (`src/Observability/`):** `TraceLogger` gravando em `storage/logs/maurice.log` + `LoggingLlmClient` (*Decorator* de `LlmClientInterface`) registrando cada evento do loop (`conversation.user_appended`, `agent.iteration_start`, `llm.request` com payload/tools, `llm.response`, `tool.executed`, `llm.error`).
 - [ ] **Degrau 9 — *Structured Outputs* (JSON Schema) + Compactação de contexto:** Forçar saída em JSON Schema válido e gerenciar o crescimento da janela de contexto.
 

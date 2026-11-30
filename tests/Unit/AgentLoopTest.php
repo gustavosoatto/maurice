@@ -14,6 +14,8 @@ use Maurice\Llm\LlmException;
 use Maurice\Message\Message;
 use Maurice\Message\Role;
 use Maurice\Message\ToolCall;
+use Maurice\Tools\GetCurrentDatetimeTool;
+use Maurice\Tools\ToolRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class AgentLoopTest extends TestCase
@@ -42,7 +44,12 @@ final class AgentLoopTest extends TestCase
         };
 
         $conversation = new Conversation('Você é o Maurice.');
-        $loop = new AgentLoop($fakeLlm, $conversation, model: 'qwen2.5:7b');
+        $loop = new AgentLoop(
+            $fakeLlm,
+            $conversation,
+            model: 'qwen2.5:7b',
+            tools: new ToolRegistry(new GetCurrentDatetimeTool()),
+        );
 
         $streamed = [];
         $response = $loop->run('Oi', static function (string $token) use (&$streamed): void {
@@ -99,7 +106,12 @@ final class AgentLoopTest extends TestCase
         };
 
         $conversation = new Conversation('Você é o Maurice.');
-        $loop = new AgentLoop($fakeLlm, $conversation, model: 'qwen2.5:7b');
+        $loop = new AgentLoop(
+            $fakeLlm,
+            $conversation,
+            model: 'qwen2.5:7b',
+            tools: new ToolRegistry(new GetCurrentDatetimeTool()),
+        );
 
         $toolEvents = [];
         $response = $loop->run(

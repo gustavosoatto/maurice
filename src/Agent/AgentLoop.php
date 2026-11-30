@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Maurice\Agent;
 
-use DateTimeImmutable;
 use Maurice\Llm\Dto\ChatRequest;
 use Maurice\Llm\Dto\ChatResponse;
 use Maurice\Llm\LlmClientInterface;
 use Maurice\Llm\LlmException;
 use Maurice\Message\ToolCall;
 use Maurice\Observability\TraceLogger;
+use Maurice\Tools\ToolRegistry;
 
 final class AgentLoop
 {
@@ -21,11 +21,12 @@ final class AgentLoop
         private readonly int $maxIterations = 5,
         private readonly bool $stream = true,
         private readonly ?TraceLogger $logger = null,
+        private readonly ToolRegistry $tools = new ToolRegistry(),
     ) {}
 
     /**
      * Executa o ciclo agêntico para uma entrada do usuário:
-     * estado -> LLM -> tool_calls -> execução -> observação (role: tool) -> condição de parada.
+     * estado -> LLM -> tool_calls -> execução via ToolRegistry -> observação (role: tool) -> parada.
      *
      * @param null|callable(string): void $onToken
      * @param null|callable(ToolCall, string): void $onToolCall
@@ -41,8 +42,6 @@ final class AgentLoop
         ]);
 
         for ($iteration = 1; $iteration <= $this->maxIterations; $iteration++) {
-            $tools = $this->toolDefinitions();
-
             $this->logger?->log('agent.iteration_start', [
                 'iteration' => $iteration,
                 'max_iterations' => $this->maxIterations,
@@ -53,7 +52,7 @@ final class AgentLoop
                 model: $this->model,
                 messages: $this->conversation->messages(),
                 stream: $this->stream,
-                tools: $tools,
+                tools: $this->tools->definitions(),
             );
 
             try {
@@ -77,7 +76,7 @@ final class AgentLoop
             }
 
             foreach ($response->message->toolCalls as $toolCall) {
-                $result = $this->executeTool($toolCall);
+                $result = $this->tools->execute($toolCall);
                 $this->conversation->addToolResult($toolCall->id, $result);
 
                 $this->logger?->log('tool.executed', [
@@ -100,34 +99,5 @@ final class AgentLoop
     private function shouldStop(ChatResponse $response): bool
     {
         return $response->finishReason !== 'tool_calls' || $response->message->toolCalls === [];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function toolDefinitions(): array
-    {
-        return [
-            [
-                'type' => 'function',
-                'function' => [
-                    'name' => 'get_current_datetime',
-                    'description' => 'Retorna a data e hora atual do sistema com fuso horário.',
-                    'parameters' => [
-                        'type' => 'object',
-                        'properties' => (object) [],
-                        'required' => [],
-                    ],
-                ],
-            ],
-        ];
-    }
-
-    private function executeTool(ToolCall $toolCall): string
-    {
-        return match ($toolCall->name) {
-            'get_current_datetime' => (new DateTimeImmutable())->format(DATE_ATOM),
-            default => "Erro: ferramenta desconhecida '{$toolCall->name}'.",
-        };
     }
 }

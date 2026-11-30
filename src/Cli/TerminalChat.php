@@ -96,7 +96,12 @@ final class TerminalChat
                     fn (string $token): int|false => fwrite($this->output, $token),
                     fn (ToolCall $call, string $result): int|false => fwrite(
                         $this->output,
-                        "\n[tool] {$call->name}() => {$result}\nMaurice > ",
+                        sprintf(
+                            "\n[tool] %s(%s) => %s\nMaurice > ",
+                            $call->name,
+                            json_encode($call->arguments, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                            mb_strlen($result) > 120 ? mb_substr($result, 0, 120) . '...' : $result,
+                        ),
                     ),
                 );
             } catch (LlmException $e) {

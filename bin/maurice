@@ -13,8 +13,14 @@ use Maurice\Config;
 use Maurice\Llm\OpenAiCompatibleClient;
 use Maurice\Observability\LoggingLlmClient;
 use Maurice\Observability\TraceLogger;
+use Maurice\Tools\GetCurrentDatetimeTool;
+use Maurice\Tools\ListFilesTool;
+use Maurice\Tools\ReadFileTool;
+use Maurice\Tools\SafePath;
+use Maurice\Tools\ToolRegistry;
 
 $config = Config::fromEnv();
+$workspace = getcwd() ?: dirname(__DIR__);
 
 $httpClient = new Client([
     'base_uri' => $config->baseUrl,
@@ -26,7 +32,15 @@ $llm = new LoggingLlmClient(
     new OpenAiCompatibleClient($httpClient, maxRetries: $config->maxRetries),
     $logger,
 );
+
+$safePath = new SafePath($workspace);
+$tools = new ToolRegistry(
+    new GetCurrentDatetimeTool(),
+    new ListFilesTool($safePath),
+    new ReadFileTool($safePath),
+);
+
 $conversation = new Conversation($config->systemPrompt);
-$agentLoop = new AgentLoop($llm, $conversation, $config->model, logger: $logger);
+$agentLoop = new AgentLoop($llm, $conversation, $config->model, logger: $logger, tools: $tools);
 
 (new TerminalChat($config, $conversation, $agentLoop))->start();
