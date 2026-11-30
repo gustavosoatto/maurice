@@ -20,16 +20,16 @@ final readonly class Config
     public static function fromEnv(): self
     {
         $defaults = new self();
-        $baseUrl = trim((string) getenv('MAURICE_BASE_URL')) ?: $defaults->baseUrl;
+        $baseUrl = self::env('MAURICE_BASE_URL') ?? $defaults->baseUrl;
 
         return new self(
             baseUrl: rtrim($baseUrl, '/') . '/',
-            model: trim((string) getenv('MAURICE_MODEL')) ?: $defaults->model,
-            timeout: is_numeric(getenv('MAURICE_TIMEOUT')) ? max(0, (int) getenv('MAURICE_TIMEOUT')) : $defaults->timeout,
-            maxRetries: is_numeric(getenv('MAURICE_MAX_RETRIES')) ? max(0, (int) getenv('MAURICE_MAX_RETRIES')) : $defaults->maxRetries,
-            systemPrompt: trim((string) getenv('MAURICE_SYSTEM_PROMPT')) ?: $defaults->systemPrompt,
-            contextWindow: is_numeric(getenv('MAURICE_CONTEXT_WINDOW')) ? max(512, (int) getenv('MAURICE_CONTEXT_WINDOW')) : $defaults->contextWindow,
-            maxOutputTokens: is_numeric(getenv('MAURICE_MAX_OUTPUT_TOKENS')) ? max(128, (int) getenv('MAURICE_MAX_OUTPUT_TOKENS')) : $defaults->maxOutputTokens,
+            model: self::env('MAURICE_MODEL') ?? $defaults->model,
+            timeout: is_numeric(self::env('MAURICE_TIMEOUT')) ? max(0, (int) self::env('MAURICE_TIMEOUT')) : $defaults->timeout,
+            maxRetries: is_numeric(self::env('MAURICE_MAX_RETRIES')) ? max(0, (int) self::env('MAURICE_MAX_RETRIES')) : $defaults->maxRetries,
+            systemPrompt: self::env('MAURICE_SYSTEM_PROMPT') ?? $defaults->systemPrompt,
+            contextWindow: is_numeric(self::env('MAURICE_CONTEXT_WINDOW')) ? max(512, (int) self::env('MAURICE_CONTEXT_WINDOW')) : $defaults->contextWindow,
+            maxOutputTokens: is_numeric(self::env('MAURICE_MAX_OUTPUT_TOKENS')) ? max(128, (int) self::env('MAURICE_MAX_OUTPUT_TOKENS')) : $defaults->maxOutputTokens,
         );
     }
 
@@ -38,5 +38,16 @@ final readonly class Config
         $inputBudget = max(256, $this->contextWindow - $this->maxOutputTokens);
 
         return (int) floor($inputBudget * $this->compactUsageRatio);
+    }
+
+    private static function env(string $key): ?string
+    {
+        $value = $_ENV[$key] ?? getenv($key);
+
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        return trim($value);
     }
 }

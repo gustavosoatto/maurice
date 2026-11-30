@@ -15,7 +15,7 @@ O **Maurice** é um assistente pessoal em CLI construído do zero em **PHP 8.5 p
 
 ## 3. Decisões técnicas fixas (v1)
 - **Linguagem:** PHP 8.5 puro com Composer (PSR-4 `Maurice\\` → `src/`, `Maurice\\Tests\\` → `tests/`).
-- **Dependências enxutas:** `guzzlehttp/guzzle` (cliente HTTP) e `phpunit/phpunit` (testes). **Proibido** adicionar SDKs ou frameworks de agente (LangChain, Prism, Neuron AI, etc.).
+- **Dependências enxutas:** libs utilitárias de aplicação são bem-vindas (`guzzlehttp/guzzle`, `vlucas/phpdotenv`, `phpunit/phpunit`, etc.). **Proibido** adicionar SDKs ou frameworks de agente/IA (LangChain, Prism, Neuron AI, etc.) — o loop agêntico deve continuar em PHP puro.
 - **Runtime local (v1):** Ollama falando o contrato padrão OpenAI **`POST /v1/chat/completions`** (mantendo compatibilidade futura para trocar por `llama-server` apenas alterando URL/modelo).
 - **Hardware alvo:** RTX 5050 Laptop (8 GB VRAM) — priorizar modelos 7B–8B quantizados (ex.: `qwen2.5:7b`).
 - **Testes:** toda a suíte PHPUnit deve rodar **100% offline e determinística** (usando fakes e `GuzzleHttp\Handler\MockHandler`), sem depender do Ollama ligado.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use Dotenv\Dotenv;
 use GuzzleHttp\Client;
 use Maurice\Agent\AgentLoop;
 use Maurice\Agent\ContextCompactor;
@@ -19,6 +20,8 @@ use Maurice\Tools\ListFilesTool;
 use Maurice\Tools\ReadFileTool;
 use Maurice\Tools\SafePath;
 use Maurice\Tools\ToolRegistry;
+
+Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
 
 $config = Config::fromEnv();
 $workspace = getcwd() ?: dirname(__DIR__);
