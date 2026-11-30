@@ -18,6 +18,7 @@ final class ContextCompactor
         private readonly string $model,
         private readonly int $keepRecentMessages = 4,
         private readonly ?TraceLogger $logger = null,
+        private readonly int $maxSummaryTokens = 512,
     ) {}
 
     /**
@@ -52,6 +53,7 @@ final class ContextCompactor
             stream: false,
             temperature: 0.1,
             responseFormat: self::summarySchema(),
+            maxTokens: $this->maxSummaryTokens,
         );
 
         $response = $this->llm->chat($request);

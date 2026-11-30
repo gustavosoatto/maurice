@@ -20,6 +20,7 @@ final readonly class ChatRequest
         public ?float $temperature = null,
         public array $tools = [],
         public ?array $responseFormat = null,
+        public ?int $maxTokens = null,
     ) {}
 
     /**
@@ -50,6 +51,10 @@ final readonly class ChatRequest
 
         if ($this->responseFormat !== null) {
             $payload['response_format'] = $this->responseFormat;
+        }
+
+        if ($this->maxTokens !== null) {
+            $payload['max_tokens'] = $this->maxTokens;
         }
 
         return $payload;

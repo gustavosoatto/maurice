@@ -33,7 +33,6 @@ final class TerminalChat
         $output = null,
         $error = null,
         private readonly ?ContextCompactor $compactor = null,
-        private readonly int $autoCompactThreshold = 3000,
     ) {
         $this->input = $input ?? STDIN;
         $this->output = $output ?? STDOUT;
@@ -141,7 +140,7 @@ final class TerminalChat
                 $response->usage->totalTokens,
             ));
 
-            if ($this->compactor !== null && $response->usage->promptTokens >= $this->autoCompactThreshold) {
+            if ($this->compactor !== null && $response->usage->promptTokens >= $this->config->compactThreshold()) {
                 try {
                     if ($this->compactor->compact($this->conversation)) {
                         fwrite(
