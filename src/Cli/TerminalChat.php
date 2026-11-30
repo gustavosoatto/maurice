@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maurice\Cli;
 
 use Maurice\Agent\AgentLoop;
+use Maurice\Agent\ContextCompactor;
 use Maurice\Agent\Conversation;
 use Maurice\Config;
 use Maurice\Llm\LlmException;
@@ -31,6 +32,8 @@ final class TerminalChat
         $input = null,
         $output = null,
         $error = null,
+        private readonly ?ContextCompactor $compactor = null,
+        private readonly int $autoCompactThreshold = 3000,
     ) {
         $this->input = $input ?? STDIN;
         $this->output = $output ?? STDOUT;
@@ -41,7 +44,7 @@ final class TerminalChat
     {
         fwrite(
             $this->output,
-            "Maurice iniciado ({$this->config->model} @ {$this->config->baseUrl}). Comandos: /history, /clear, /exit\n\n",
+            "Maurice iniciado ({$this->config->model} @ {$this->config->baseUrl}). Comandos: /history, /compact, /clear, /exit\n\n",
         );
 
         while (true) {
@@ -67,6 +70,26 @@ final class TerminalChat
             if ($input === '/clear') {
                 $this->conversation->clear();
                 fwrite($this->output, "[histórico limpo]\n\n");
+                continue;
+            }
+
+            if ($input === '/compact') {
+                if ($this->compactor === null) {
+                    fwrite($this->output, "[compactação não habilitada]\n\n");
+                    continue;
+                }
+
+                try {
+                    $compacted = $this->compactor->compact($this->conversation);
+                    fwrite(
+                        $this->output,
+                        $compacted
+                            ? "[contexto compactado para " . count($this->conversation->messages()) . " mensagens]\n\n"
+                            : "[histórico curto demais para compactar]\n\n",
+                    );
+                } catch (LlmException $e) {
+                    fwrite($this->error, "[erro ao compactar contexto: {$e->getMessage()}]\n\n");
+                }
                 continue;
             }
 
@@ -117,6 +140,19 @@ final class TerminalChat
                 $response->usage->completionTokens,
                 $response->usage->totalTokens,
             ));
+
+            if ($this->compactor !== null && $response->usage->promptTokens >= $this->autoCompactThreshold) {
+                try {
+                    if ($this->compactor->compact($this->conversation)) {
+                        fwrite(
+                            $this->output,
+                            "[auto-compact: contexto reduzido para " . count($this->conversation->messages()) . " mensagens]\n\n",
+                        );
+                    }
+                } catch (LlmException $e) {
+                    fwrite($this->error, "[aviso: falha no auto-compact: {$e->getMessage()}]\n\n");
+                }
+            }
         }
     }
 }

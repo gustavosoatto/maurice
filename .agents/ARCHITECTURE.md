@@ -6,7 +6,7 @@ Este arquivo é a **fonte da verdade viva** da arquitetura alvo do Maurice e da 
 
 ## 1. Progresso atual
 
-- **Degrau atual:** `Degrau 9 — Structured Outputs (JSON Schema) + Compactação de contexto` *(próximo passo)*
+- **Degrau atual:** `v2 concluída!` *(próximo horizonte: Backlog pós-v2 — Autonomia, Permissões de Tools e UX do terminal, ou estudos de `llama-server` / Python)*
 - **Concluídos (v1 + v2):**
   - `Degrau 0 — Infra local & protocolo cru` (Ollama em Docker com RTX 5050 `100% GPU`, `qwen2.5:7b` respondendo em `/v1/chat/completions`).
   - `Degrau 1 — Mínimo que roda em PHP` (`git init`, `composer.json`, `guzzlehttp/guzzle` e `bin/maurice` mínimo respondendo no terminal).
@@ -77,9 +77,15 @@ Cada degrau entrega algo executável e ensina um conceito antes de introduzir a 
 - [x] **Degrau 6 — Protocolo cru de *Tool Calling* + 1ª ferramenta (`get_current_datetime`):** Testar `"tools"` via `curl` cru, adicionar `Role::Tool`, `ToolCall` DTO e fechar o ciclo multi-step real no `AgentLoop` (`LLM → tool_calls → execução → role: tool → LLM → stop`) com testes determinísticos.
 - [x] **Degrau 7 — `ToolInterface` + `ToolRegistry` + ferramentas seguras de arquivo:** Extrair contrato de ferramentas, adicionar `list_files` / `read_file` com proteção contra *path traversal* (`../`) e validação de argumentos.
 - [x] **Degrau 8 — Observabilidade (`src/Observability/`):** `TraceLogger` gravando em `storage/logs/maurice.log` + `LoggingLlmClient` (*Decorator* de `LlmClientInterface`) registrando cada evento do loop (`conversation.user_appended`, `agent.iteration_start`, `llm.request` com payload/tools, `llm.response`, `tool.executed`, `llm.error`).
-- [ ] **Degrau 9 — *Structured Outputs* (JSON Schema) + Compactação de contexto:** Forçar saída em JSON Schema válido e gerenciar o crescimento da janela de contexto.
+- [x] **Degrau 9 — *Structured Outputs* (JSON Schema) + Compactação de contexto:** Suporte a `response_format` (`json_schema`) em `ChatRequest`, `ContextCompactor` resumindo histórico antigo via JSON Schema estruturado, comando `/compact` e auto-compactação ao atingir limiar de tokens.
 
-## 5. Estudos futuros (fora da v2)
+## 5. Backlog pós-v2 (Segurança, UX e Autonomia)
+
+- [ ] **Autonomia do loop (Feature):** Ajustar `system` prompt e política de continuidade para o agente encadear ferramentas somente leitura até concluir a investigação, sem parar pedindo confirmação verbal a cada passo.
+- [ ] **Permissões / Guardrails de Tools (Segurança):** Camada de aprovação por ferramenta antes da execução, com níveis `once` (só dessa vez), `session` (toda esta sessão), `always` (persistido) e modo `yolo` (libera tudo).
+- [ ] **UX do terminal (Verbosity):** Opção de ocultar/colapsar a saída crua de `[tool]` no chat (ex.: `/verbose` ou flag `--verbose`), mantendo o chat limpo enquanto o log completo continua em `storage/logs/maurice.log`.
+
+## 6. Estudos futuros (fora da v2)
 
 - **Estudo `llama-server`:** subir um `.gguf` direto no `llama.cpp` e aprofundar em tokenizer, KV cache, quantização e flags de inferência apontando o Maurice via `MAURICE_BASE_URL`.
 - **Estudo Python:** reimplementar a mesma arquitetura em Python 3.14 como exercício comparativo.

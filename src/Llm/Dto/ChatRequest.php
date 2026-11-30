@@ -11,6 +11,7 @@ final readonly class ChatRequest
     /**
      * @param list<Message> $messages
      * @param list<array<string, mixed>> $tools
+     * @param null|array<string, mixed> $responseFormat
      */
     public function __construct(
         public string $model,
@@ -18,6 +19,7 @@ final readonly class ChatRequest
         public bool $stream = false,
         public ?float $temperature = null,
         public array $tools = [],
+        public ?array $responseFormat = null,
     ) {}
 
     /**
@@ -44,6 +46,10 @@ final readonly class ChatRequest
 
         if ($this->tools !== []) {
             $payload['tools'] = $this->tools;
+        }
+
+        if ($this->responseFormat !== null) {
+            $payload['response_format'] = $this->responseFormat;
         }
 
         return $payload;

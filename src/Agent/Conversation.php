@@ -51,6 +51,19 @@ final class Conversation
     }
 
     /**
+     * Substitui o histórico mantendo sempre o system prompt original no índice 0.
+     *
+     * @param list<Message> $messages
+     */
+    public function replaceNonSystemMessages(array $messages): void
+    {
+        $this->messages = [
+            Message::system($this->systemPrompt),
+            ...$messages,
+        ];
+    }
+
+    /**
      * @return list<Message>
      */
     public function messages(): array

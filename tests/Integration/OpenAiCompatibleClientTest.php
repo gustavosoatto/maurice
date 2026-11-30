@@ -243,6 +243,43 @@ final class OpenAiCompatibleClientTest extends TestCase
         self::assertSame(170, $response->usage->totalTokens);
     }
 
+    public function testSendsResponseFormatJsonSchemaInPayload(): void
+    {
+        $history = [];
+        $schema = [
+            'type' => 'json_schema',
+            'json_schema' => [
+                'name' => 'food_item',
+                'strict' => true,
+                'schema' => [
+                    'type' => 'object',
+                    'properties' => ['name' => ['type' => 'string']],
+                    'required' => ['name'],
+                ],
+            ],
+        ];
+
+        $body = json_encode([
+            'choices' => [
+                ['message' => ['role' => 'assistant', 'content' => '{"name":"Arroz"}'], 'finish_reason' => 'stop'],
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $client = $this->makeClient([
+            new Response(200, ['Content-Type' => 'application/json'], $body),
+        ], $history);
+
+        $response = $client->chat(new ChatRequest(
+            model: 'qwen2.5:7b',
+            messages: [Message::user('Retorne um alimento')],
+            responseFormat: $schema,
+        ));
+
+        $sentPayload = json_decode((string) $history[0]['request']->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame($schema, $sentPayload['response_format']);
+        self::assertSame('{"name":"Arroz"}', $response->message->content);
+    }
+
     /**
      * @param list<Response|ConnectException> $queue
      * @param array<int, array<string, mixed>> $history

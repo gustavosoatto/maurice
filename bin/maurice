@@ -7,6 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use GuzzleHttp\Client;
 use Maurice\Agent\AgentLoop;
+use Maurice\Agent\ContextCompactor;
 use Maurice\Agent\Conversation;
 use Maurice\Cli\TerminalChat;
 use Maurice\Config;
@@ -42,5 +43,6 @@ $tools = new ToolRegistry(
 
 $conversation = new Conversation($config->systemPrompt);
 $agentLoop = new AgentLoop($llm, $conversation, $config->model, logger: $logger, tools: $tools);
+$compactor = new ContextCompactor($llm, $config->model, logger: $logger);
 
-(new TerminalChat($config, $conversation, $agentLoop))->start();
+(new TerminalChat($config, $conversation, $agentLoop, compactor: $compactor))->start();
