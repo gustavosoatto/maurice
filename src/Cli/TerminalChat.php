@@ -22,20 +22,20 @@ final class TerminalChat implements ChatUiInterface
 
     private readonly Ansi $ansi;
     private readonly Spinner $spinner;
-    private readonly bool $useReadline;
+    private readonly ?LineEditor $lineEditor;
     private bool $hasStreamedInIteration = false;
-    private string $lastHistoryEntry = '';
 
-    private const array SLASH_COMMANDS = [
-        '/history',
-        '/compact',
-        '/clear',
-        '/config',
-        '/skills',
-        '/tools',
-        '/verbose',
-        '/help',
-        '/exit',
+    /** @var array<string, string> */
+    private const array COMMANDS = [
+        '/history' => 'Exibe o histórico atual da conversa',
+        '/compact' => 'Compacta o contexto antigo via resumo estruturado',
+        '/clear' => 'Limpa o histórico mantendo o system prompt',
+        '/config' => 'Exibe ou altera variáveis do .env (/config set <chave> <valor>)',
+        '/skills' => 'Lista ou carrega uma skill sob demanda (/skills <nome>)',
+        '/tools' => 'Lista todas as ferramentas executáveis registradas',
+        '/verbose' => 'Alterna exibição expandida da saída das ferramentas',
+        '/help' => 'Mostra esta lista de comandos',
+        '/exit' => 'Encerra o Maurice',
     ];
 
     /**
@@ -59,13 +59,14 @@ final class TerminalChat implements ChatUiInterface
         $isOutputTty = function_exists('stream_isatty') && @stream_isatty($this->output);
         $isInputTty = $input === null && function_exists('stream_isatty') && @stream_isatty($this->input);
         $this->spinner = new Spinner($this->output, $this->ansi, animated: $isOutputTty && $this->ansi->enabled);
-        $this->useReadline = $isInputTty && $isOutputTty && function_exists('readline');
+        $this->lineEditor = ($isInputTty && $isOutputTty)
+            ? new LineEditor($this->ansi, self::COMMANDS, maxPopupRows: 5)
+            : null;
     }
 
     public function start(): void
     {
         $this->renderBanner();
-        $this->configureReadline();
 
         while (true) {
             $line = $this->readLine();
@@ -77,11 +78,7 @@ final class TerminalChat implements ChatUiInterface
             }
 
             $trimmed = trim($line);
-
-            if ($this->useReadline && $trimmed !== '' && $trimmed !== $this->lastHistoryEntry) {
-                readline_add_history($trimmed);
-                $this->lastHistoryEntry = $trimmed;
-            }
+            $this->lineEditor?->addHistory($trimmed);
 
             if ($trimmed === '/verbose') {
                 $this->verbose = !$this->verbose;
@@ -237,33 +234,13 @@ final class TerminalChat implements ChatUiInterface
 
     private function readLine(): string|false
     {
-        if ($this->useReadline) {
-            $prompt = $this->ansi->enabled
-                ? "\001\033[1;36m\002❯ \001\033[0m\002"
-                : '❯ ';
-
-            return readline($prompt);
+        if ($this->lineEditor !== null) {
+            return $this->lineEditor->readLine($this->input, $this->output);
         }
 
         fwrite($this->output, $this->ansi->boldCyan('❯ '));
 
         return fgets($this->input);
-    }
-
-    private function configureReadline(): void
-    {
-        if (!$this->useReadline || !function_exists('readline_completion_function')) {
-            return;
-        }
-
-        readline_completion_function(static function (string $input): array {
-            $matches = array_values(array_filter(
-                self::SLASH_COMMANDS,
-                static fn (string $cmd): bool => $input === '' || str_starts_with($cmd, $input),
-            ));
-
-            return $matches === [] ? self::SLASH_COMMANDS : $matches;
-        });
     }
 
     private function renderBanner(): void
@@ -326,20 +303,8 @@ final class TerminalChat implements ChatUiInterface
 
     private function renderHelp(): void
     {
-        $commands = [
-            '/history' => 'Exibe o histórico atual da conversa',
-            '/compact' => 'Compacta o contexto antigo via resumo estruturado',
-            '/clear' => 'Limpa o histórico mantendo o system prompt',
-            '/config' => 'Exibe ou altera variáveis do .env (/config set <chave> <valor>)',
-            '/skills' => 'Lista ou carrega uma skill sob demanda (/skills <nome>)',
-            '/tools' => 'Lista todas as ferramentas executáveis registradas',
-            '/verbose' => 'Alterna exibição expandida da saída das ferramentas',
-            '/help' => 'Mostra esta lista de comandos',
-            '/exit' => 'Encerra o Maurice',
-        ];
-
         fwrite($this->output, "\n" . $this->ansi->bold('Comandos disponíveis') . "\n");
-        foreach ($commands as $cmd => $desc) {
+        foreach (self::COMMANDS as $cmd => $desc) {
             fwrite(
                 $this->output,
                 sprintf("  %s  %s\n", $this->ansi->cyan(str_pad($cmd, 10)), $this->ansi->dim($desc)),
