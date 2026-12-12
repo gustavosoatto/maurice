@@ -9,10 +9,13 @@ use Maurice\Llm\Dto\ChatRequest;
 use Maurice\Llm\LlmClientInterface;
 use Maurice\Llm\LlmException;
 use Maurice\Message\Message;
+use Maurice\Message\Role;
 use Maurice\Observability\TraceLogger;
 
 final class ContextCompactor
 {
+    private const int MAX_TRANSCRIPT_CHARS = 6_000;
+
     public function __construct(
         private readonly LlmClientInterface $llm,
         private readonly string $model,
@@ -36,8 +39,19 @@ final class ContextCompactor
             return false;
         }
 
-        $toSummarize = array_slice($nonSystem, 0, count($nonSystem) - $this->keepRecentMessages);
-        $recent = array_slice($nonSystem, -$this->keepRecentMessages);
+        $splitIndex = count($nonSystem) - $this->keepRecentMessages;
+
+        // Nunca inicia o bloco recente com Role::Tool órfão (sem o assistant(tool_calls) que o originou)
+        while ($splitIndex > 0 && $nonSystem[$splitIndex]->role === Role::Tool) {
+            $splitIndex--;
+        }
+
+        if ($splitIndex <= 0) {
+            return false;
+        }
+
+        $toSummarize = array_slice($nonSystem, 0, $splitIndex);
+        $recent = array_slice($nonSystem, $splitIndex);
 
         $transcript = $this->formatTranscript($toSummarize);
 
@@ -54,6 +68,7 @@ final class ContextCompactor
             temperature: 0.1,
             responseFormat: self::summarySchema(),
             maxTokens: $this->maxSummaryTokens,
+            reasoningEffort: 'none',
         );
 
         $response = $this->llm->chat($request);
@@ -115,10 +130,19 @@ final class ContextCompactor
             if (trim($message->content) === '') {
                 continue;
             }
-            $lines[] = "[{$message->role->value}]: {$message->content}";
+            $content = $message->content;
+            if (mb_strlen($content) > 1200) {
+                $content = mb_substr($content, 0, 1200) . '… [truncado]';
+            }
+            $lines[] = "[{$message->role->value}]: {$content}";
         }
 
-        return implode("\n", $lines);
+        $transcript = implode("\n", $lines);
+        if (mb_strlen($transcript) > self::MAX_TRANSCRIPT_CHARS) {
+            $transcript = mb_substr($transcript, 0, self::MAX_TRANSCRIPT_CHARS) . "\n… [histórico truncado para resumo]";
+        }
+
+        return $transcript;
     }
 
     private function parseStructuredSummary(string $rawJson): string

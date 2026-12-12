@@ -8,10 +8,12 @@ require __DIR__ . '/../vendor/autoload.php';
 use Dotenv\Dotenv;
 use GuzzleHttp\Client;
 use Maurice\Agent\AgentLoop;
+use Maurice\Agent\ChatSession;
 use Maurice\Agent\ContextCompactor;
 use Maurice\Agent\Conversation;
 use Maurice\Cli\TerminalChat;
 use Maurice\Config;
+use Maurice\ConfigStore;
 use Maurice\Llm\OpenAiCompatibleClient;
 use Maurice\Observability\LoggingLlmClient;
 use Maurice\Observability\TraceLogger;
@@ -19,19 +21,22 @@ use Maurice\Tools\GetCurrentDatetimeTool;
 use Maurice\Tools\ListFilesTool;
 use Maurice\Tools\ReadFileTool;
 use Maurice\Tools\SafePath;
+use Maurice\Tools\SearchFilesTool;
 use Maurice\Tools\ToolRegistry;
 
 Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
 
 $config = Config::fromEnv();
 $workspace = getcwd() ?: dirname(__DIR__);
+$args = array_slice($argv ?? [], 1);
+$verbose = in_array('--verbose', $args, true) || in_array('-v', $args, true);
 
 $httpClient = new Client([
     'base_uri' => $config->baseUrl,
     'timeout' => $config->timeout,
 ]);
 
-$logger = new TraceLogger(__DIR__ . '/../storage/logs/maurice.log');
+$logger = new TraceLogger(__DIR__ . '/../storage/logs/maurice.log', truncate: true);
 $llm = new LoggingLlmClient(
     new OpenAiCompatibleClient($httpClient, maxRetries: $config->maxRetries),
     $logger,
@@ -41,11 +46,28 @@ $safePath = new SafePath($workspace);
 $tools = new ToolRegistry(
     new GetCurrentDatetimeTool(),
     new ListFilesTool($safePath),
+    new SearchFilesTool($safePath),
     new ReadFileTool($safePath),
 );
 
 $conversation = new Conversation($config->systemPrompt);
-$agentLoop = new AgentLoop($llm, $conversation, $config->model, logger: $logger, tools: $tools);
 $compactor = new ContextCompactor($llm, $config->model, logger: $logger);
+$agentLoop = new AgentLoop(
+    $llm,
+    $conversation,
+    $config->model,
+    maxIterations: $config->maxIterations,
+    logger: $logger,
+    tools: $tools,
+    compactor: $compactor,
+    compactThreshold: $config->compactThreshold(),
+);
+$session = new ChatSession(
+    $config,
+    $conversation,
+    $agentLoop,
+    compactor: $compactor,
+    configStore: new ConfigStore(__DIR__ . '/../.env'),
+);
 
-(new TerminalChat($config, $conversation, $agentLoop, compactor: $compactor))->start();
+(new TerminalChat($session, verbose: $verbose, workspace: $workspace))->start();

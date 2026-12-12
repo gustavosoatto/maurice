@@ -13,6 +13,7 @@ use Maurice\Llm\LlmClientInterface;
 use Maurice\Llm\LlmException;
 use Maurice\Message\Message;
 use Maurice\Message\Role;
+use Maurice\Message\ToolCall;
 use PHPUnit\Framework\TestCase;
 
 final class ContextCompactorTest extends TestCase
@@ -77,6 +78,8 @@ final class ContextCompactorTest extends TestCase
         self::assertTrue($compactor->compact($conversation));
         self::assertNotNull($fakeLlm->lastRequest);
         self::assertFalse($fakeLlm->lastRequest->stream);
+        self::assertSame('none', $fakeLlm->lastRequest->reasoningEffort);
+        self::assertSame('none', $fakeLlm->lastRequest->toPayload()['reasoning_effort']);
         self::assertNotNull($fakeLlm->lastRequest->responseFormat);
         self::assertSame('json_schema', $fakeLlm->lastRequest->responseFormat['type']);
 
@@ -88,5 +91,43 @@ final class ContextCompactorTest extends TestCase
         self::assertStringContainsString('Usuário se chama Gustavo', $messages[1]->content);
         self::assertSame('Qual é o próximo passo?', $messages[2]->content);
         self::assertSame('Compactação de contexto.', $messages[3]->content);
+    }
+
+    public function testNeverLeavesOrphanToolMessageAtStartOfRecentBlock(): void
+    {
+        $fakeLlm = new class implements LlmClientInterface {
+            public function chat(ChatRequest $request, ?callable $onToken = null): ChatResponse
+            {
+                return new ChatResponse(
+                    message: Message::assistant(json_encode([
+                        'summary' => 'Resumo anterior.',
+                        'key_facts' => [],
+                    ], JSON_THROW_ON_ERROR)),
+                    usage: new TokenUsage(50, 20, 70),
+                    finishReason: 'stop',
+                    latencyMs: 5.0,
+                );
+            }
+        };
+
+        $conversation = new Conversation('System');
+        $conversation->addUser('Turno 1');
+        $conversation->addAssistant('Resposta 1');
+        $conversation->addUser('Leia arquivo');
+        $conversation->addAssistant('', [new ToolCall('c1', 'read_file', ['path' => 'README.md'])]);
+        $conversation->addToolResult('c1', 'conteúdo do README');
+
+        // keepRecentMessages = 1 cairia exatamente em Role::Tool ('c1')!
+        // O compactor deve recuar o corte para incluir o assistant(tool_calls) junto com o tool result.
+        $compactor = new ContextCompactor($fakeLlm, 'qwen3.5:9b', keepRecentMessages: 1);
+
+        self::assertTrue($compactor->compact($conversation));
+
+        $messages = $conversation->messages();
+        // system + resumo + assistant(tool_calls) + tool(c1) = 4 mensagens
+        self::assertCount(4, $messages);
+        self::assertSame(Role::Assistant, $messages[2]->role);
+        self::assertCount(1, $messages[2]->toolCalls);
+        self::assertSame(Role::Tool, $messages[3]->role);
     }
 }

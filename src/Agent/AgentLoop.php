@@ -22,6 +22,8 @@ final class AgentLoop
         private readonly bool $stream = true,
         private readonly ?TraceLogger $logger = null,
         private readonly ToolRegistry $tools = new ToolRegistry(),
+        private readonly ?ContextCompactor $compactor = null,
+        private readonly int $compactThreshold = 0,
     ) {}
 
     /**
@@ -30,11 +32,16 @@ final class AgentLoop
      *
      * @param null|callable(string): void $onToken
      * @param null|callable(ToolCall, string): void $onToolCall
+     * @param null|callable(int): void $onCompacted
      *
      * @throws LlmException
      */
-    public function run(string $userInput, ?callable $onToken = null, ?callable $onToolCall = null): ChatResponse
-    {
+    public function run(
+        string $userInput,
+        ?callable $onToken = null,
+        ?callable $onToolCall = null,
+        ?callable $onCompacted = null,
+    ): ChatResponse {
         $this->conversation->addUser($userInput);
         $this->logger?->log('conversation.user_appended', [
             'content' => $userInput,
@@ -89,6 +96,20 @@ final class AgentLoop
 
                 if ($onToolCall !== null) {
                     $onToolCall($toolCall, $result);
+                }
+            }
+
+            if (
+                $this->compactor !== null
+                && $this->compactThreshold > 0
+                && $response->usage->promptTokens >= $this->compactThreshold
+            ) {
+                try {
+                    if ($this->compactor->compact($this->conversation) && $onCompacted !== null) {
+                        $onCompacted(count($this->conversation->messages()));
+                    }
+                } catch (LlmException $e) {
+                    $this->logger?->log('context.compact_error', ['reason' => $e->getMessage()]);
                 }
             }
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maurice\Tests\Unit;
 
 use Maurice\Agent\AgentLoop;
+use Maurice\Agent\ContextCompactor;
 use Maurice\Agent\Conversation;
 use Maurice\Llm\Dto\ChatRequest;
 use Maurice\Llm\Dto\ChatResponse;
@@ -189,5 +190,76 @@ final class AgentLoopTest extends TestCase
             self::assertSame(3, $neverStopsLlm->calls);
             self::assertStringContainsString('3 iterações', $e->getMessage());
         }
+    }
+
+    public function testCompactsContextBetweenIterationsWhenThresholdIsReached(): void
+    {
+        $fakeLlm = new class implements LlmClientInterface {
+            public int $calls = 0;
+
+            public function chat(ChatRequest $request, ?callable $onToken = null): ChatResponse
+            {
+                $this->calls++;
+
+                if ($this->calls === 1) {
+                    // Iteração 1: dispara tool call já acima do compactThreshold (200)
+                    return new ChatResponse(
+                        message: Message::assistant('', [new ToolCall('c1', 'get_current_datetime', [])]),
+                        usage: new TokenUsage(250, 15, 265),
+                        finishReason: 'tool_calls',
+                        latencyMs: 5.0,
+                    );
+                }
+
+                if ($this->calls === 2) {
+                    // Chamada do ContextCompactor entre iterações
+                    return new ChatResponse(
+                        message: Message::assistant(json_encode([
+                            'summary' => 'Usuário pediu a hora após conversa anterior.',
+                            'key_facts' => ['Pedido de hora'],
+                        ], JSON_THROW_ON_ERROR)),
+                        usage: new TokenUsage(80, 25, 105),
+                        finishReason: 'stop',
+                        latencyMs: 6.0,
+                    );
+                }
+
+                // Iteração 2: resposta final após compactação
+                return new ChatResponse(
+                    message: Message::assistant('Hora verificada!'),
+                    usage: new TokenUsage(120, 10, 130),
+                    finishReason: 'stop',
+                    latencyMs: 4.0,
+                );
+            }
+        };
+
+        $conversation = new Conversation('System');
+        $conversation->addUser('Pergunta antiga 1');
+        $conversation->addAssistant('Resposta antiga 1');
+        $conversation->addUser('Pergunta antiga 2');
+        $conversation->addAssistant('Resposta antiga 2');
+
+        $compactor = new ContextCompactor($fakeLlm, 'qwen3.5:9b', keepRecentMessages: 2);
+        $loop = new AgentLoop(
+            $fakeLlm,
+            $conversation,
+            model: 'qwen3.5:9b',
+            tools: new ToolRegistry(new GetCurrentDatetimeTool()),
+            compactor: $compactor,
+            compactThreshold: 200,
+        );
+
+        $compactedCounts = [];
+        $response = $loop->run(
+            'Que horas são?',
+            onCompacted: static function (int $count) use (&$compactedCounts): void {
+                $compactedCounts[] = $count;
+            },
+        );
+
+        self::assertSame(3, $fakeLlm->calls);
+        self::assertSame('Hora verificada!', $response->message->content);
+        self::assertCount(1, $compactedCounts);
     }
 }

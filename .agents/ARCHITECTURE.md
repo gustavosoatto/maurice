@@ -6,7 +6,7 @@ Este arquivo é a **fonte da verdade viva** da arquitetura alvo do Maurice e da 
 
 ## 1. Progresso atual
 
-- **Degrau atual:** `v2 concluída!` *(próximo horizonte: Backlog pós-v2 — Autonomia, Permissões de Tools e UX do terminal, ou estudos de `llama-server` / Python)*
+- **Degrau atual:** `Degrau 14 concluído — próximos itens: Prompt em camadas (.md) + Skills sob demanda, Permissões/Guardrails de Tools ou Swoole para tools assíncronas`
 - **Concluídos (v1 + v2):**
   - `Degrau 0 — Infra local & protocolo cru` (Ollama em Docker com RTX 5050 `100% GPU`, `qwen2.5:7b` respondendo em `/v1/chat/completions`).
   - `Degrau 1 — Mínimo que roda em PHP` (`git init`, `composer.json`, `guzzlehttp/guzzle` e `bin/maurice` mínimo respondendo no terminal).
@@ -79,11 +79,16 @@ Cada degrau entrega algo executável e ensina um conceito antes de introduzir a 
 - [x] **Degrau 8 — Observabilidade (`src/Observability/`):** `TraceLogger` gravando em `storage/logs/maurice.log` + `LoggingLlmClient` (*Decorator* de `LlmClientInterface`) registrando cada evento do loop (`conversation.user_appended`, `agent.iteration_start`, `llm.request` com payload/tools, `llm.response`, `tool.executed`, `llm.error`).
 - [x] **Degrau 9 — *Structured Outputs* (JSON Schema) + Compactação de contexto:** Suporte a `response_format` (`json_schema`) em `ChatRequest`, `ContextCompactor` resumindo histórico antigo via JSON Schema estruturado, comando `/compact` e auto-compactação ao atingir limiar de tokens.
 
-## 5. Backlog pós-v2 (Segurança, UX e Autonomia)
+## 5. Trilha pós-v2 (UI Desacoplada, Segurança, Autonomia e Concorrência)
 
-- [ ] **Autonomia do loop (Feature):** Ajustar `system` prompt e política de continuidade para o agente encadear ferramentas somente leitura até concluir a investigação, sem parar pedindo confirmação verbal a cada passo.
+- [x] **Degrau 10 — Desacoplar Sessão da UI (`ChatSession` + `ChatUiInterface`):** Extrair comandos (`/clear`, `/compact`, `/history`, `/exit`), disparo do `AgentLoop` e auto-compactação para `src/Agent/ChatSession.php` falando apenas com `src/Ui/ChatUiInterface.php`, deixando `TerminalChat` puramente como driver de I/O/apresentação (pronto para trocar por TUI rica ou Web/SSE depois).
+- [x] **Degrau 11 — TUI ANSI rica (estilo CLI moderna):** Nova tela de terminal plugada em `ChatUiInterface` (`src/Cli/Ansi.php` + `src/Cli/TerminalChat.php`) com banner/header (modelo, workspace, uso de contexto), cores ANSI (com detecção de TTY/`NO_COLOR`), blocos limpos para usuário/assistente/tools, barra visual de uso de contexto, `/help` e modo `/verbose` (`--verbose`/`-v`) colapsando a saída crua das tools por padrão.
+- [x] **Degrau 12 — Autonomia do loop + Ergonomia das tools:** `ListFilesTool` retornando caminhos relativos completos ao workspace (`src/Cli/`, `src/Config.php`), `maxIterations` configurável via `MAURICE_MAX_ITERATIONS` (default `12`), `systemPrompt` focado em investigação autônoma com evidência real e log efêmero truncado a cada inicialização (`TraceLogger::$truncate`).
+- [x] **Degrau 13 — Exploração em árvore + busca grep (`list_files` recursivo com teto `N+` + `search_files`):** `ListFilesTool` com `max_depth` (1..4, padrão 2) sinalizando explicitamente `[profundidade: N+]` e `(...)` quando há subníveis não expandidos + `[truncado em M+ itens]`; nova `SearchFilesTool` (`search_files`) retornando `caminho:linha: trecho` com indicador `[30+ ocorrências]`.
+- [x] **Degrau 14 — Compactação robusta (*thinking models* + mid-loop):** `ChatRequest::$reasoningEffort` (`reasoning_effort: "none"` na compactação para modelos *thinking* como `qwen3.5:9b`), proteção contra `Role::Tool` órfão no corte de `ContextCompactor`, truncamento seguro do transcript e auto-compactação entre iterações do `AgentLoop`.
+- [ ] **Degrau 15 — Prompt em camadas (`.md`) + Skills sob demanda:** Carregamento determinístico de `USER.md` (global), `RULES.md` (projeto) e `SOUL.md` (sessão) no `system` prompt + catálogo leve de skills com `load_skill` sob demanda (e atalho determinístico `/skill`).
 - [ ] **Permissões / Guardrails de Tools (Segurança):** Camada de aprovação por ferramenta antes da execução, com níveis `once` (só dessa vez), `session` (toda esta sessão), `always` (persistido) e modo `yolo` (libera tudo).
-- [ ] **UX do terminal (Verbosity):** Opção de ocultar/colapsar a saída crua de `[tool]` no chat (ex.: `/verbose` ou flag `--verbose`), mantendo o chat limpo enquanto o log completo continua em `storage/logs/maurice.log`.
+- [ ] **Execução assíncrona de tools com Swoole (Concorrência):** Extrair a execução de múltiplos `tool_calls` retornados em um mesmo turno para um executor concorrente usando coroutines do Swoole (com fallback síncrono/testável offline), reduzindo a latência quando o LLM dispara várias ferramentas em paralelo.
 
 ## 6. Estudos futuros (fora da v2)
 

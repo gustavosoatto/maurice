@@ -21,6 +21,7 @@ final readonly class ChatRequest
         public array $tools = [],
         public ?array $responseFormat = null,
         public ?int $maxTokens = null,
+        public ?string $reasoningEffort = null,
     ) {}
 
     /**
@@ -55,6 +56,10 @@ final readonly class ChatRequest
 
         if ($this->maxTokens !== null) {
             $payload['max_tokens'] = $this->maxTokens;
+        }
+
+        if ($this->reasoningEffort !== null) {
+            $payload['reasoning_effort'] = $this->reasoningEffort;
         }
 
         return $payload;

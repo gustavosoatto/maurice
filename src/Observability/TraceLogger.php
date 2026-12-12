@@ -10,7 +10,26 @@ final class TraceLogger
 {
     public function __construct(
         private readonly ?string $logFile = null,
-    ) {}
+        bool $truncate = false,
+    ) {
+        if ($truncate) {
+            $this->reset();
+        }
+    }
+
+    public function reset(): void
+    {
+        if ($this->logFile === null) {
+            return;
+        }
+
+        $dir = dirname($this->logFile);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+
+        file_put_contents($this->logFile, '', LOCK_EX);
+    }
 
     /**
      * @param array<string, mixed> $context

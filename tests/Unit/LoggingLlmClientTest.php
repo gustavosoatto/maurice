@@ -77,4 +77,23 @@ final class LoggingLlmClientTest extends TestCase
             @unlink($logFile);
         }
     }
+
+    public function testTruncatesPreviousSessionLogWhenTruncateIsEnabled(): void
+    {
+        $logFile = sys_get_temp_dir() . '/maurice-test-' . uniqid('', true) . '.log';
+
+        try {
+            $firstSession = new TraceLogger($logFile);
+            $firstSession->log('session.old', ['msg' => 'sessão anterior']);
+
+            $newSession = new TraceLogger($logFile, truncate: true);
+            $newSession->log('session.new', ['msg' => 'sessão atual']);
+
+            $content = (string) file_get_contents($logFile);
+            self::assertStringNotContainsString('sessão anterior', $content);
+            self::assertStringContainsString('sessão atual', $content);
+        } finally {
+            @unlink($logFile);
+        }
+    }
 }
