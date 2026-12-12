@@ -17,6 +17,9 @@ use Maurice\ConfigStore;
 use Maurice\Llm\OpenAiCompatibleClient;
 use Maurice\Observability\LoggingLlmClient;
 use Maurice\Observability\TraceLogger;
+use Maurice\Prompt\PromptAssembler;
+use Maurice\Skills\LoadSkillTool;
+use Maurice\Skills\SkillRegistry;
 use Maurice\Tools\GetCurrentDatetimeTool;
 use Maurice\Tools\ListFilesTool;
 use Maurice\Tools\ReadFileTool;
@@ -27,7 +30,8 @@ use Maurice\Tools\ToolRegistry;
 Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
 
 $config = Config::fromEnv();
-$workspace = getcwd() ?: dirname(__DIR__);
+$projectRoot = dirname(__DIR__);
+$workspace = $config->workspace ?? (getcwd() ?: $projectRoot);
 $args = array_slice($argv ?? [], 1);
 $verbose = in_array('--verbose', $args, true) || in_array('-v', $args, true);
 
@@ -42,15 +46,35 @@ $llm = new LoggingLlmClient(
     $logger,
 );
 
+$globalDir = $config->homeDir ?? ($projectRoot . '/.maurice/home');
+$projectDir = rtrim($workspace, DIRECTORY_SEPARATOR) . '/.maurice';
+
+$skillDirs = array_values(array_unique([
+    rtrim($globalDir, DIRECTORY_SEPARATOR) . '/skills',
+    $projectDir . '/skills',
+]));
+$skills = new SkillRegistry($skillDirs);
+
 $safePath = new SafePath($workspace);
-$tools = new ToolRegistry(
+$toolList = [
     new GetCurrentDatetimeTool(),
     new ListFilesTool($safePath),
     new SearchFilesTool($safePath),
     new ReadFileTool($safePath),
-);
+];
+if (!$skills->isEmpty()) {
+    $toolList[] = new LoadSkillTool($skills);
+}
+$tools = new ToolRegistry(...$toolList);
 
-$conversation = new Conversation($config->systemPrompt);
+$systemPrompt = (new PromptAssembler(
+    basePrompt: $config->systemPrompt,
+    globalAgentsFile: rtrim($globalDir, DIRECTORY_SEPARATOR) . '/AGENTS.md',
+    projectAgentsFile: $projectDir . '/AGENTS.md',
+    skills: $skills,
+))->assemble();
+
+$conversation = new Conversation($systemPrompt);
 $compactor = new ContextCompactor($llm, $config->model, logger: $logger);
 $agentLoop = new AgentLoop(
     $llm,
@@ -68,6 +92,7 @@ $session = new ChatSession(
     $agentLoop,
     compactor: $compactor,
     configStore: new ConfigStore(__DIR__ . '/../.env'),
+    skills: $skills,
 );
 
 (new TerminalChat($session, verbose: $verbose, workspace: $workspace))->start();

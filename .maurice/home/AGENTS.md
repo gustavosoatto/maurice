@@ -1,0 +1,2 @@
+- Responda sempre em português do Brasil, de forma objetiva e técnica.
+- Nunca invente nomes de arquivos, classes ou métodos que não tenham sido lidos pelas ferramentas.

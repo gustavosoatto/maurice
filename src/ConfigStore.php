@@ -18,6 +18,8 @@ final readonly class ConfigStore
         'max_output_tokens' => 'MAURICE_MAX_OUTPUT_TOKENS',
         'max_iterations' => 'MAURICE_MAX_ITERATIONS',
         'system_prompt' => 'MAURICE_SYSTEM_PROMPT',
+        'home_dir' => 'MAURICE_HOME',
+        'workspace' => 'MAURICE_WORKSPACE',
     ];
 
     /** @var array<string, int> */

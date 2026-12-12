@@ -1,0 +1,7 @@
+FROM php:8.5-cli
+
+RUN docker-php-ext-install pcntl
+
+WORKDIR /workspace
+
+ENTRYPOINT ["php", "/app/bin/maurice"]

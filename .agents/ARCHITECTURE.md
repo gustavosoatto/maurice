@@ -6,7 +6,7 @@ Este arquivo é a **fonte da verdade viva** da arquitetura alvo do Maurice e da 
 
 ## 1. Progresso atual
 
-- **Degrau atual:** `Degrau 14 concluído — próximos itens: Prompt em camadas (.md) + Skills sob demanda, Permissões/Guardrails de Tools ou Swoole para tools assíncronas`
+- **Degrau atual:** `Degrau 15 concluído — próximos itens: Permissões/Guardrails de Tools, Persistência SQLite ou Swoole para tools assíncronas`
 - **Concluídos (v1 + v2):**
   - `Degrau 0 — Infra local & protocolo cru` (Ollama em Docker com RTX 5050 `100% GPU`, `qwen2.5:7b` respondendo em `/v1/chat/completions`).
   - `Degrau 1 — Mínimo que roda em PHP` (`git init`, `composer.json`, `guzzlehttp/guzzle` e `bin/maurice` mínimo respondendo no terminal).
@@ -86,7 +86,7 @@ Cada degrau entrega algo executável e ensina um conceito antes de introduzir a 
 - [x] **Degrau 12 — Autonomia do loop + Ergonomia das tools:** `ListFilesTool` retornando caminhos relativos completos ao workspace (`src/Cli/`, `src/Config.php`), `maxIterations` configurável via `MAURICE_MAX_ITERATIONS` (default `12`), `systemPrompt` focado em investigação autônoma com evidência real e log efêmero truncado a cada inicialização (`TraceLogger::$truncate`).
 - [x] **Degrau 13 — Exploração em árvore + busca grep (`list_files` recursivo com teto `N+` + `search_files`):** `ListFilesTool` com `max_depth` (1..4, padrão 2) sinalizando explicitamente `[profundidade: N+]` e `(...)` quando há subníveis não expandidos + `[truncado em M+ itens]`; nova `SearchFilesTool` (`search_files`) retornando `caminho:linha: trecho` com indicador `[30+ ocorrências]`.
 - [x] **Degrau 14 — Compactação robusta (*thinking models* + mid-loop):** `ChatRequest::$reasoningEffort` (`reasoning_effort: "none"` na compactação para modelos *thinking* como `qwen3.5:9b`), proteção contra `Role::Tool` órfão no corte de `ContextCompactor`, truncamento seguro do transcript e auto-compactação entre iterações do `AgentLoop`.
-- [ ] **Degrau 15 — Prompt em camadas (`.md`) + Skills sob demanda:** Carregamento determinístico de `USER.md` (global), `RULES.md` (projeto) e `SOUL.md` (sessão) no `system` prompt + catálogo leve de skills com `load_skill` sob demanda (e atalho determinístico `/skill`).
+- [x] **Degrau 15 — Prompt em camadas (`AGENTS.md`) + Skills sob demanda (`SKILL.md`) + Sandbox:** `MAURICE_HOME` (padrão `.maurice/home` dentro do repo, sem tocar em `~/.maurice`), `MAURICE_WORKSPACE`, `PromptAssembler` + `SkillRegistry` + `LoadSkillTool` + `/skill [nome]`, e sandbox Docker (`Dockerfile.sandbox` + profile `sandbox` no `docker-compose.yml` montando `/app:ro` e `./sandbox:/workspace:rw`).
 - [ ] **Permissões / Guardrails de Tools (Segurança):** Camada de aprovação por ferramenta antes da execução, com níveis `once` (só dessa vez), `session` (toda esta sessão), `always` (persistido) e modo `yolo` (libera tudo).
 - [ ] **Execução assíncrona de tools com Swoole (Concorrência):** Extrair a execução de múltiplos `tool_calls` retornados em um mesmo turno para um executor concorrente usando coroutines do Swoole (com fallback síncrono/testável offline), reduzindo a latência quando o LLM dispara várias ferramentas em paralelo.
 

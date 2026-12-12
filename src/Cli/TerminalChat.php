@@ -266,7 +266,7 @@ final class TerminalChat implements ChatUiInterface
                 "%s %s  %s\n",
                 $pipe,
                 $this->ansi->dim('comandos '),
-                $this->ansi->dim('/history  /compact  /clear  /config  /verbose  /help  /exit'),
+                $this->ansi->dim('/history  /compact  /clear  /config  /skill  /verbose  /help  /exit'),
             ),
         );
         fwrite($this->output, $this->ansi->gray('╰') . $border . "\n\n");
@@ -279,6 +279,7 @@ final class TerminalChat implements ChatUiInterface
             '/compact' => 'Compacta o contexto antigo via resumo estruturado',
             '/clear' => 'Limpa o histórico mantendo o system prompt',
             '/config' => 'Exibe ou altera variáveis do .env (/config set <chave> <valor>)',
+            '/skill' => 'Lista ou carrega uma skill sob demanda (/skill <nome>)',
             '/verbose' => 'Alterna exibição expandida da saída das ferramentas',
             '/help' => 'Mostra esta lista de comandos',
             '/exit' => 'Encerra o Maurice',

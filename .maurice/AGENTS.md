@@ -1,0 +1,3 @@
+- Projeto em PHP 8.5 puro (`src/`, `tests/`, `bin/maurice`), sem frameworks de IA.
+- Prefira usar `search_files` para localizar símbolos antes de abrir múltiplos arquivos.
+- Sempre cite o caminho relativo real dos arquivos lidos nas suas respostas.

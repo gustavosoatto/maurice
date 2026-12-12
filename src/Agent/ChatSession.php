@@ -9,6 +9,7 @@ use Maurice\Config;
 use Maurice\ConfigStore;
 use Maurice\Llm\LlmException;
 use Maurice\Message\ToolCall;
+use Maurice\Skills\SkillRegistry;
 use Maurice\Ui\ChatUiInterface;
 
 final class ChatSession
@@ -19,6 +20,7 @@ final class ChatSession
         private readonly AgentLoop $agentLoop,
         private readonly ?ContextCompactor $compactor = null,
         private readonly ?ConfigStore $configStore = null,
+        private readonly ?SkillRegistry $skills = null,
     ) {}
 
     /**
@@ -65,6 +67,12 @@ final class ChatSession
             return true;
         }
 
+        if ($input === '/skill' || str_starts_with($input, '/skill ')) {
+            $this->handleSkill($input, $ui);
+
+            return true;
+        }
+
         $this->handleTurn($input, $ui);
 
         return true;
@@ -93,6 +101,8 @@ final class ChatSession
                 "  context_window     = {$this->config->contextWindow}",
                 "  max_output_tokens  = {$this->config->maxOutputTokens} (auto-compact @ {$this->config->compactThreshold()})",
                 "  max_iterations     = {$this->config->maxIterations}",
+                '  home_dir           = ' . ($this->config->homeDir ?? '.maurice/home (sandbox padrão)'),
+                '  workspace          = ' . ($this->config->workspace ?? '(diretório atual)'),
                 "  system_prompt      = {$promptPreview}",
                 '',
                 'Uso: /config set <chave> <valor>  |  /config unset <chave>',
@@ -135,6 +145,37 @@ final class ChatSession
         }
 
         $ui->onError('Uso inválido. Use: /config  |  /config set <chave> <valor>  |  /config unset <chave>');
+    }
+
+    private function handleSkill(string $input, ChatUiInterface $ui): void
+    {
+        if ($this->skills === null || $this->skills->isEmpty()) {
+            $ui->onInfo('Nenhuma skill encontrada em MAURICE_HOME/skills ou .maurice/skills.');
+
+            return;
+        }
+
+        $name = trim(substr($input, strlen('/skill')));
+
+        if ($name === '') {
+            $lines = ['Skills disponíveis:'];
+            foreach ($this->skills->all() as $skill) {
+                $lines[] = "  {$skill->name} — {$skill->description}";
+            }
+            $lines[] = '';
+            $lines[] = 'Uso: /skill <nome> (injeta a skill diretamente na conversa)';
+            $ui->onInfo(implode("\n", $lines));
+
+            return;
+        }
+
+        try {
+            $body = $this->skills->load($name);
+            $this->conversation->addAssistant("[Skill ativa: {$name}]\n\n{$body}");
+            $ui->onInfo("Skill '{$name}' carregada na conversa atual.");
+        } catch (InvalidArgumentException $e) {
+            $ui->onError($e->getMessage());
+        }
     }
 
     private function handleCompact(ChatUiInterface $ui): void
