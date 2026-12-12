@@ -49,12 +49,10 @@ $llm = new LoggingLlmClient(
 $globalDir = $config->homeDir ?? ($projectRoot . '/.maurice/home');
 $projectDir = rtrim($workspace, DIRECTORY_SEPARATOR) . '/.maurice';
 
-$systemSkillsDir = rtrim($globalDir, DIRECTORY_SEPARATOR) . '/skills';
-$projectSkillsDir = $projectDir . '/skills';
-$skillDirs = ['system' => $systemSkillsDir];
-if (realpath($projectSkillsDir) !== realpath($systemSkillsDir) || realpath($projectSkillsDir) === false) {
-    $skillDirs['project'] = $projectSkillsDir;
-}
+$skillDirs = array_values(array_unique([
+    rtrim($globalDir, DIRECTORY_SEPARATOR) . '/skills',
+    $projectDir . '/skills',
+]));
 $skills = new SkillRegistry($skillDirs);
 
 $safePath = new SafePath($workspace);

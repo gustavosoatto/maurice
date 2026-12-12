@@ -168,8 +168,7 @@ final class ChatSession
         if ($name === '') {
             $lines = ['Skills disponíveis:'];
             foreach ($this->skills->all() as $skill) {
-                $scopeLabel = $skill->scope === 'system' ? 'sistema' : 'projeto';
-                $lines[] = "  {$skill->name} [{$scopeLabel}] — {$skill->description}";
+                $lines[] = "  {$skill->name} — {$skill->description}";
             }
             $lines[] = '';
             $lines[] = 'Uso: /skill <nome> (injeta a skill diretamente na conversa)';

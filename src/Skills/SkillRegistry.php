@@ -12,14 +12,12 @@ final class SkillRegistry
     private array $skills = [];
 
     /**
-     * @param array<int|string, string> $skillDirectories Diretórios em ordem de precedência crescente.
-     *                                                    Chaves string definem o escopo (ex.: 'system', 'project').
+     * @param list<string> $skillDirectories Diretórios em ordem de precedência crescente (ex.: global, depois projeto).
      */
     public function __construct(array $skillDirectories = [])
     {
-        foreach ($skillDirectories as $scope => $dir) {
-            $resolvedScope = is_string($scope) ? $scope : 'project';
-            $this->discoverFromDirectory($dir, $resolvedScope);
+        foreach ($skillDirectories as $dir) {
+            $this->discoverFromDirectory($dir);
         }
 
         ksort($this->skills);
@@ -77,7 +75,7 @@ final class SkillRegistry
         return implode("\n", $lines);
     }
 
-    private function discoverFromDirectory(string $baseDir, string $scope): void
+    private function discoverFromDirectory(string $baseDir): void
     {
         if (!is_dir($baseDir)) {
             return;
@@ -114,7 +112,7 @@ final class SkillRegistry
                 continue;
             }
 
-            $this->skills[$name] = new Skill($name, $description, $skillFile, $scope);
+            $this->skills[$name] = new Skill($name, $description, $skillFile);
         }
     }
 
