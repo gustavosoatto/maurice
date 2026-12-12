@@ -83,7 +83,8 @@ Comandos disponíveis durante a conversa:
 - `/compact` — compacta mensagens antigas usando *Structured Output*
 - `/clear` — limpa o histórico preservando o `system` prompt
 - `/config` — exibe ou altera variáveis do `.env` (`/config set <chave> <valor>`, `/config unset <chave>`)
-- `/skill` — lista ou carrega uma skill sob demanda (`/skill <nome>`)
+- `/skills` — lista ou carrega uma skill sob demanda (`/skills <nome>`)
+- `/tools` — lista todas as ferramentas executáveis registradas
 - `/verbose` — alterna exibição compacta/expandida da saída das ferramentas
 - `/help` — mostra a lista de comandos
 - `/exit` — encerra a sessão

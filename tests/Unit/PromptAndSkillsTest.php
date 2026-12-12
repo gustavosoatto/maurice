@@ -160,11 +160,11 @@ final class PromptAndSkillsTest extends TestCase
             public function onError(string $message): void { $this->events[] = ['error', $message]; }
         };
 
-        self::assertTrue($session->handleInput('/skill', $ui));
+        self::assertTrue($session->handleInput('/skills', $ui));
         self::assertSame('info', $events[0][0]);
         self::assertStringContainsString('php-debug', $events[0][1]);
 
-        self::assertTrue($session->handleInput('/skill php-debug', $ui));
+        self::assertTrue($session->handleInput('/skills php-debug', $ui));
         self::assertSame('info', $events[1][0]);
         self::assertStringContainsString("Skill 'php-debug' carregada", $events[1][1]);
         self::assertCount(2, $conversation->messages());

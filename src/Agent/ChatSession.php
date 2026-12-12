@@ -69,8 +69,8 @@ final class ChatSession
             return true;
         }
 
-        if ($input === '/skill' || str_starts_with($input, '/skill ')) {
-            $this->handleSkill($input, $ui);
+        if ($input === '/skills' || str_starts_with($input, '/skills ')) {
+            $this->handleSkills($input, $ui);
 
             return true;
         }
@@ -155,7 +155,7 @@ final class ChatSession
         $ui->onError('Uso inválido. Use: /config  |  /config set <chave> <valor>  |  /config unset <chave>');
     }
 
-    private function handleSkill(string $input, ChatUiInterface $ui): void
+    private function handleSkills(string $input, ChatUiInterface $ui): void
     {
         if ($this->skills === null || $this->skills->isEmpty()) {
             $ui->onInfo('Nenhuma skill encontrada em MAURICE_HOME/skills ou .maurice/skills.');
@@ -163,7 +163,7 @@ final class ChatSession
             return;
         }
 
-        $name = trim(substr($input, strlen('/skill')));
+        $name = trim(substr($input, strlen('/skills')));
 
         if ($name === '') {
             $lines = ['Skills disponíveis:'];
@@ -171,7 +171,7 @@ final class ChatSession
                 $lines[] = "  {$skill->name} — {$skill->description}";
             }
             $lines[] = '';
-            $lines[] = 'Uso: /skill <nome> (injeta a skill diretamente na conversa)';
+            $lines[] = 'Uso: /skills <nome> (injeta a skill diretamente na conversa)';
             $ui->onInfo(implode("\n", $lines));
 
             return;
