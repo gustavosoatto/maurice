@@ -46,7 +46,9 @@ $llm = new LoggingLlmClient(
     $logger,
 );
 
-$globalDir = $config->homeDir ?? ($projectRoot . '/.maurice/home');
+$globalDir = str_starts_with($config->homeDir, '/')
+    ? $config->homeDir
+    : $projectRoot . DIRECTORY_SEPARATOR . ltrim($config->homeDir, '/');
 $projectDir = rtrim($workspace, DIRECTORY_SEPARATOR) . '/.maurice';
 
 $skillDirs = array_values(array_unique([

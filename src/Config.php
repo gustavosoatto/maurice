@@ -16,7 +16,7 @@ final readonly class Config
         public int $maxOutputTokens = 1024,
         public float $compactUsageRatio = 0.85,
         public int $maxIterations = 12,
-        public ?string $homeDir = null,
+        public string $homeDir = '.maurice/home',
         public ?string $workspace = null,
     ) {}
 
@@ -34,7 +34,7 @@ final readonly class Config
             contextWindow: is_numeric(self::env('MAURICE_CONTEXT_WINDOW')) ? max(512, (int) self::env('MAURICE_CONTEXT_WINDOW')) : $defaults->contextWindow,
             maxOutputTokens: is_numeric(self::env('MAURICE_MAX_OUTPUT_TOKENS')) ? max(128, (int) self::env('MAURICE_MAX_OUTPUT_TOKENS')) : $defaults->maxOutputTokens,
             maxIterations: is_numeric(self::env('MAURICE_MAX_ITERATIONS')) ? max(1, (int) self::env('MAURICE_MAX_ITERATIONS')) : $defaults->maxIterations,
-            homeDir: self::env('MAURICE_HOME'),
+            homeDir: self::env('MAURICE_HOME') ?? $defaults->homeDir,
             workspace: self::env('MAURICE_WORKSPACE'),
         );
     }

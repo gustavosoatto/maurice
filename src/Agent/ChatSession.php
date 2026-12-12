@@ -109,7 +109,7 @@ final class ChatSession
                 "  context_window     = {$this->config->contextWindow}",
                 "  max_output_tokens  = {$this->config->maxOutputTokens} (auto-compact @ {$this->config->compactThreshold()})",
                 "  max_iterations     = {$this->config->maxIterations}",
-                '  home_dir           = ' . ($this->config->homeDir ?? '.maurice/home (sandbox padrão)'),
+                "  home_dir           = {$this->config->homeDir}",
                 '  workspace          = ' . ($this->config->workspace ?? '(diretório atual)'),
                 "  system_prompt      = {$promptPreview}",
                 '',
