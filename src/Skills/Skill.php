@@ -10,5 +10,6 @@ final readonly class Skill
         public string $name,
         public string $description,
         public string $path,
+        public string $scope = 'project',
     ) {}
 }

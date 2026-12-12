@@ -76,14 +76,21 @@ final class PromptAndSkillsTest extends TestCase
     public function testSkillRegistryDiscoversOverridesAndLazyLoadsBodyWithoutFrontmatter(): void
     {
         $registry = new SkillRegistry([
-            $this->tempDir . '/global/skills',
-            $this->tempDir . '/project/skills',
+            'system' => $this->tempDir . '/global/skills',
+            'project' => $this->tempDir . '/project/skills',
         ]);
 
         self::assertFalse($registry->isEmpty());
         self::assertCount(2, $registry->all());
         self::assertTrue($registry->has('php-debug'));
         self::assertTrue($registry->has('shared'));
+
+        $byName = [];
+        foreach ($registry->all() as $skill) {
+            $byName[$skill->name] = $skill;
+        }
+        self::assertSame('system', $byName['php-debug']->scope);
+        self::assertSame('project', $byName['shared']->scope);
 
         // Projeto sobrescreve global quando o nome coincide
         self::assertSame('Corpo do projeto.', $registry->load('shared'));
@@ -130,7 +137,10 @@ final class PromptAndSkillsTest extends TestCase
 
     public function testChatSessionHandlesSlashSkillListAndDeterministicLoad(): void
     {
-        $registry = new SkillRegistry([$this->tempDir . '/global/skills']);
+        $registry = new SkillRegistry([
+            'system' => $this->tempDir . '/global/skills',
+            'project' => $this->tempDir . '/project/skills',
+        ]);
         $config = new Config();
         $conversation = new Conversation($config->systemPrompt);
         $dummyLlm = new class implements LlmClientInterface {
@@ -162,7 +172,8 @@ final class PromptAndSkillsTest extends TestCase
 
         self::assertTrue($session->handleInput('/skill', $ui));
         self::assertSame('info', $events[0][0]);
-        self::assertStringContainsString('php-debug', $events[0][1]);
+        self::assertStringContainsString('php-debug [sistema]', $events[0][1]);
+        self::assertStringContainsString('shared [projeto]', $events[0][1]);
 
         self::assertTrue($session->handleInput('/skill php-debug', $ui));
         self::assertSame('info', $events[1][0]);
