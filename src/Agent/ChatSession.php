@@ -10,6 +10,7 @@ use Maurice\ConfigStore;
 use Maurice\Llm\LlmException;
 use Maurice\Message\ToolCall;
 use Maurice\Skills\SkillRegistry;
+use Maurice\Tools\ToolRegistry;
 use Maurice\Ui\ChatUiInterface;
 
 final class ChatSession
@@ -21,6 +22,7 @@ final class ChatSession
         private readonly ?ContextCompactor $compactor = null,
         private readonly ?ConfigStore $configStore = null,
         private readonly ?SkillRegistry $skills = null,
+        private readonly ?ToolRegistry $tools = null,
     ) {}
 
     /**
@@ -69,6 +71,12 @@ final class ChatSession
 
         if ($input === '/skill' || str_starts_with($input, '/skill ')) {
             $this->handleSkill($input, $ui);
+
+            return true;
+        }
+
+        if ($input === '/tools') {
+            $this->handleTools($ui);
 
             return true;
         }
@@ -177,6 +185,26 @@ final class ChatSession
         } catch (InvalidArgumentException $e) {
             $ui->onError($e->getMessage());
         }
+    }
+
+    private function handleTools(ChatUiInterface $ui): void
+    {
+        $definitions = $this->tools?->definitions() ?? [];
+        if ($definitions === []) {
+            $ui->onInfo('Nenhuma ferramenta registrada nesta sessão.');
+
+            return;
+        }
+
+        $lines = ['Ferramentas disponíveis:'];
+        foreach ($definitions as $def) {
+            $fn = $def['function'] ?? [];
+            $name = is_string($fn['name'] ?? null) ? $fn['name'] : '?';
+            $desc = is_string($fn['description'] ?? null) ? $fn['description'] : '';
+            $lines[] = sprintf('  %s — %s', str_pad($name, 22), $desc);
+        }
+
+        $ui->onInfo(implode("\n", $lines));
     }
 
     private function handleCompact(ChatUiInterface $ui): void

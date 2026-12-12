@@ -140,6 +140,16 @@ final class ChatSessionTest extends TestCase
         self::assertStringContainsString('Auto-compact:', $lastEvent[1]);
     }
 
+    public function testListsRegisteredToolsOnSlashToolsCommand(): void
+    {
+        $session = $this->createSession($this->fakeLlm([]));
+        $ui = $this->spyUi();
+
+        self::assertTrue($session->handleInput('/tools', $ui));
+        self::assertSame('info', $ui->events[0][0]);
+        self::assertStringContainsString('get_current_datetime', $ui->events[0][1]);
+    }
+
     private function createSession(
         LlmClientInterface $llm,
         ?Conversation $conversation = null,
@@ -148,14 +158,15 @@ final class ChatSessionTest extends TestCase
     ): ChatSession {
         $config ??= new Config();
         $conversation ??= new Conversation($config->systemPrompt);
+        $tools = new ToolRegistry(new GetCurrentDatetimeTool());
         $loop = new AgentLoop(
             $llm,
             $conversation,
             $config->model,
-            tools: new ToolRegistry(new GetCurrentDatetimeTool()),
+            tools: $tools,
         );
 
-        return new ChatSession($config, $conversation, $loop, $compactor);
+        return new ChatSession($config, $conversation, $loop, $compactor, tools: $tools);
     }
 
     /**

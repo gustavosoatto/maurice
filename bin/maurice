@@ -95,6 +95,7 @@ $session = new ChatSession(
     compactor: $compactor,
     configStore: new ConfigStore(__DIR__ . '/../.env'),
     skills: $skills,
+    tools: $tools,
 );
 
 (new TerminalChat($session, verbose: $verbose, workspace: $workspace))->start();

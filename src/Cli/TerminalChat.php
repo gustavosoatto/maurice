@@ -220,13 +220,13 @@ final class TerminalChat implements ChatUiInterface
         $workspace = $this->shortenPath($this->workspace !== '' ? $this->workspace : (getcwd() ?: ''));
         $verboseLabel = $this->verbose ? 'on' : 'off';
 
-        $border = $this->ansi->gray('──────────────────────────────────────────────────────────────');
+        $border = $this->ansi->gray('──────────────────────────────────────────────────────────────────────────────');
         $pipe = $this->ansi->gray('│');
 
         fwrite($this->output, "\n");
         fwrite(
             $this->output,
-            $this->ansi->gray('╭─ ') . $this->ansi->boldMagenta('Maurice') . ' ' . $this->ansi->gray('────────────────────────────────────────────────────') . "\n",
+            $this->ansi->gray('╭─ ') . $this->ansi->boldMagenta('Maurice') . ' ' . $this->ansi->gray('────────────────────────────────────────────────────────────────────') . "\n",
         );
         fwrite(
             $this->output,
@@ -266,7 +266,7 @@ final class TerminalChat implements ChatUiInterface
                 "%s %s  %s\n",
                 $pipe,
                 $this->ansi->dim('comandos '),
-                $this->ansi->dim('/history  /compact  /clear  /config  /skill  /verbose  /help  /exit'),
+                $this->ansi->dim('/history  /compact  /clear  /config  /skill  /tools  /verbose  /help  /exit'),
             ),
         );
         fwrite($this->output, $this->ansi->gray('╰') . $border . "\n\n");
@@ -280,6 +280,7 @@ final class TerminalChat implements ChatUiInterface
             '/clear' => 'Limpa o histórico mantendo o system prompt',
             '/config' => 'Exibe ou altera variáveis do .env (/config set <chave> <valor>)',
             '/skill' => 'Lista ou carrega uma skill sob demanda (/skill <nome>)',
+            '/tools' => 'Lista todas as ferramentas executáveis registradas',
             '/verbose' => 'Alterna exibição expandida da saída das ferramentas',
             '/help' => 'Mostra esta lista de comandos',
             '/exit' => 'Encerra o Maurice',
