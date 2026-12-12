@@ -22,7 +22,21 @@ final class TerminalChat implements ChatUiInterface
 
     private readonly Ansi $ansi;
     private readonly Spinner $spinner;
+    private readonly bool $useReadline;
     private bool $hasStreamedInIteration = false;
+    private string $lastHistoryEntry = '';
+
+    private const array SLASH_COMMANDS = [
+        '/history',
+        '/compact',
+        '/clear',
+        '/config',
+        '/skills',
+        '/tools',
+        '/verbose',
+        '/help',
+        '/exit',
+    ];
 
     /**
      * @param null|resource $input
@@ -42,17 +56,19 @@ final class TerminalChat implements ChatUiInterface
         $this->output = $output ?? STDOUT;
         $this->error = $error ?? STDERR;
         $this->ansi = $useColor === null ? Ansi::forStream($this->output) : new Ansi($useColor);
-        $isTty = function_exists('stream_isatty') && @stream_isatty($this->output);
-        $this->spinner = new Spinner($this->output, $this->ansi, animated: $isTty && $this->ansi->enabled);
+        $isOutputTty = function_exists('stream_isatty') && @stream_isatty($this->output);
+        $isInputTty = $input === null && function_exists('stream_isatty') && @stream_isatty($this->input);
+        $this->spinner = new Spinner($this->output, $this->ansi, animated: $isOutputTty && $this->ansi->enabled);
+        $this->useReadline = $isInputTty && $isOutputTty && function_exists('readline');
     }
 
     public function start(): void
     {
         $this->renderBanner();
+        $this->configureReadline();
 
         while (true) {
-            fwrite($this->output, $this->ansi->boldCyan('❯ '));
-            $line = fgets($this->input);
+            $line = $this->readLine();
 
             if ($line === false) {
                 fwrite($this->output, "\n");
@@ -61,6 +77,11 @@ final class TerminalChat implements ChatUiInterface
             }
 
             $trimmed = trim($line);
+
+            if ($this->useReadline && $trimmed !== '' && $trimmed !== $this->lastHistoryEntry) {
+                readline_add_history($trimmed);
+                $this->lastHistoryEntry = $trimmed;
+            }
 
             if ($trimmed === '/verbose') {
                 $this->verbose = !$this->verbose;
@@ -212,6 +233,37 @@ final class TerminalChat implements ChatUiInterface
     {
         $this->spinner->stop();
         fwrite($this->error, "\n" . $this->ansi->boldRed("  ✖ {$message}") . "\n\n");
+    }
+
+    private function readLine(): string|false
+    {
+        if ($this->useReadline) {
+            $prompt = $this->ansi->enabled
+                ? "\001\033[1;36m\002❯ \001\033[0m\002"
+                : '❯ ';
+
+            return readline($prompt);
+        }
+
+        fwrite($this->output, $this->ansi->boldCyan('❯ '));
+
+        return fgets($this->input);
+    }
+
+    private function configureReadline(): void
+    {
+        if (!$this->useReadline || !function_exists('readline_completion_function')) {
+            return;
+        }
+
+        readline_completion_function(static function (string $input): array {
+            $matches = array_values(array_filter(
+                self::SLASH_COMMANDS,
+                static fn (string $cmd): bool => $input === '' || str_starts_with($cmd, $input),
+            ));
+
+            return $matches === [] ? self::SLASH_COMMANDS : $matches;
+        });
     }
 
     private function renderBanner(): void
