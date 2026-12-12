@@ -30,7 +30,6 @@ MAURICE_CONTEXT_WINDOW=8192
 MAURICE_MAX_OUTPUT_TOKENS=2048
 MAURICE_MAX_ITERATIONS=15
 MAURICE_HOME=/tmp/maurice-home
-MAURICE_WORKSPACE=/tmp/maurice-sandbox
 MAURICE_SYSTEM_PROMPT="Assistente customizado"
 ENV);
 
@@ -41,7 +40,6 @@ ENV);
             'MAURICE_MAX_OUTPUT_TOKENS',
             'MAURICE_MAX_ITERATIONS',
             'MAURICE_HOME',
-            'MAURICE_WORKSPACE',
             'MAURICE_SYSTEM_PROMPT',
         ];
         $backup = [];
@@ -60,7 +58,6 @@ ENV);
             self::assertSame(2048, $config->maxOutputTokens);
             self::assertSame(15, $config->maxIterations);
             self::assertSame('/tmp/maurice-home', $config->homeDir);
-            self::assertSame('/tmp/maurice-sandbox', $config->workspace);
             self::assertSame('Assistente customizado', $config->systemPrompt);
         } finally {
             foreach ($keys as $key) {

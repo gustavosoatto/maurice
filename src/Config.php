@@ -17,7 +17,6 @@ final readonly class Config
         public float $compactUsageRatio = 0.85,
         public int $maxIterations = 12,
         public string $homeDir = '.maurice/home',
-        public ?string $workspace = null,
     ) {}
 
     public static function fromEnv(): self
@@ -35,7 +34,6 @@ final readonly class Config
             maxOutputTokens: is_numeric(self::env('MAURICE_MAX_OUTPUT_TOKENS')) ? max(128, (int) self::env('MAURICE_MAX_OUTPUT_TOKENS')) : $defaults->maxOutputTokens,
             maxIterations: is_numeric(self::env('MAURICE_MAX_ITERATIONS')) ? max(1, (int) self::env('MAURICE_MAX_ITERATIONS')) : $defaults->maxIterations,
             homeDir: self::env('MAURICE_HOME') ?? $defaults->homeDir,
-            workspace: self::env('MAURICE_WORKSPACE'),
         );
     }
 

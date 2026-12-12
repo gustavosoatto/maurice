@@ -31,7 +31,7 @@ Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
 
 $config = Config::fromEnv();
 $projectRoot = dirname(__DIR__);
-$workspace = $config->workspace ?? (getcwd() ?: $projectRoot);
+$workspace = getcwd() ?: $projectRoot;
 $args = array_slice($argv ?? [], 1);
 $verbose = in_array('--verbose', $args, true) || in_array('-v', $args, true);
 

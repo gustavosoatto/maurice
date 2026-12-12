@@ -101,11 +101,11 @@ tail -f storage/logs/maurice.log
 
 O Maurice suporta **dois níveis de isolamento** para experimentar prompts, skills e ferramentas sem risco ao seu `$HOME` nem ao código do repositório:
 
-### Nível 1 — Sandbox de Configuração e Workspace (padrão local)
-- **Configuração isolada (`MAURICE_HOME`):** por padrão, o escopo "global" do Maurice aponta para `.maurice/home/` dentro do próprio repositório (`.maurice/home/AGENTS.md` e `.maurice/home/skills/`), **sem ler nem poluir `~/.maurice` ou `~/.agents`**. Para uso global em outros repos, basta definir `MAURICE_HOME=~/.maurice`.
-- **Workspace isolado (`MAURICE_WORKSPACE`):** por padrão usa o diretório atual (`getcwd()`), mas pode ser apontado para a pasta `sandbox/` (protegida por `SafePath`):
+### Nível 1 — Sandbox de Configuração (padrão local)
+- **Home isolada (`MAURICE_HOME=.maurice/home`):** substitui `~/.maurice` mantendo o escopo global do Maurice (`.maurice/home/AGENTS.md` e `.maurice/home/skills/`) **100% contido dentro do projeto**, sem ler nem poluir seu `$HOME` ou `.agents/`.
+- **Workspace:** é sempre o diretório de onde você executa o Maurice (`getcwd()`), protegido por `SafePath`. Para rodar preso na pasta `sandbox/`, basta executar de dentro dela:
   ```bash
-  MAURICE_WORKSPACE=./sandbox ./bin/maurice
+  cd sandbox && ../bin/maurice
   ```
 
 ### Nível 2 — Sandbox de Processo/OS via Docker
@@ -118,7 +118,7 @@ docker compose --profile sandbox run --rm maurice-sandbox
 
 Como o container é isolado:
 - O código do Maurice é montado em `/app:ro` (**somente leitura** — impossível sobrescrever o próprio código ou `.git`).
-- Apenas `./sandbox` é montado com escrita em `/workspace:rw` (`MAURICE_WORKSPACE=/workspace`).
+- Apenas `./sandbox` é montado com escrita em `/workspace:rw` (`WORKDIR /workspace`).
 - O container fala direto com o `ollama` pela rede interna do Docker (`http://ollama:11434/v1/`), sem acesso ao seu `$HOME` ou chaves SSH.
 
 ---
@@ -134,8 +134,7 @@ Como o container é isolado:
 | `MAURICE_CONTEXT_WINDOW` | `4096` | Tamanho da janela de contexto para cálculo de auto-compactação |
 | `MAURICE_MAX_OUTPUT_TOKENS` | `1024` | Orçamento reservado para resposta na fórmula de auto-compactação |
 | `MAURICE_MAX_ITERATIONS` | `12` | Limite máximo de iterações do `AgentLoop` por turno |
-| `MAURICE_HOME` | `.maurice/home` | Diretório "global" controlado do Maurice (`AGENTS.md` + `skills/`) |
-| `MAURICE_WORKSPACE` | *(diretório atual)* | Diretório raiz permitido para as ferramentas (`SafePath`) |
+| `MAURICE_HOME` | `.maurice/home` | Diretório global do Maurice (substitui `~/.maurice`, guarda `AGENTS.md` e `skills/`) |
 | `MAURICE_SYSTEM_PROMPT` | *(prompt padrão em PT-BR)* | Instrução de sistema inicial (opcional) |
 
 **Regra da auto-compactação:** ao final de cada turno, se `prompt_tokens` atingir `floor((MAURICE_CONTEXT_WINDOW - MAURICE_MAX_OUTPUT_TOKENS) * 0.85)` (com os defaults `4096` e `1024`, o gatilho fica em `2611` tokens), o `ContextCompactor` resume as mensagens antigas via *Structured Output* (`max_tokens = 512`) preservando o `system` prompt e as 4 mensagens mais recentes. Históricos com 4 ou menos mensagens (sem contar o `system`) não são compactados.

@@ -27,7 +27,6 @@ services:
     environment:
       MAURICE_BASE_URL: http://ollama:11434/v1/
       MAURICE_HOME: /app/.maurice/home
-      MAURICE_WORKSPACE: /workspace
     volumes:
       - .:/app:ro
       - ./sandbox:/workspace:rw

@@ -110,7 +110,6 @@ final class ChatSession
                 "  max_output_tokens  = {$this->config->maxOutputTokens} (auto-compact @ {$this->config->compactThreshold()})",
                 "  max_iterations     = {$this->config->maxIterations}",
                 "  home_dir           = {$this->config->homeDir}",
-                '  workspace          = ' . ($this->config->workspace ?? '(diretório atual)'),
                 "  system_prompt      = {$promptPreview}",
                 '',
                 'Uso: /config set <chave> <valor>  |  /config unset <chave>',
